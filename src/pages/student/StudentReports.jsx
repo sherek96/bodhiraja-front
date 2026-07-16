@@ -17,7 +17,7 @@ export default function StudentReports({ open, onClose, filters = {} }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const columns = useMemo(() => type === "guardians"
-    ? [["admissionNo", "Admission No"], ["name", "Student"], ["guardian", "Guardian"], ["primary", "Primary Phone"], ["secondary", "Secondary Phone"]]
+    ? [["admissionNo", "Admission No"], ["name", "Student"], ["guardian", "Guardian"], ["primary", "Primary Phone"]]
     : type === "distribution" ? [["category", "Student Type"], ["count", "Count"]]
     : type === "ages" ? [["range", "Age Group"], ["count", "Count"]]
     : [["admissionNo", "Admission No"], ["name", "Student"], ["type", "Type"], ["status", "Status"], ["joinDate", "Admission Date"], ["age", "Age"]], [type]);
@@ -34,7 +34,7 @@ export default function StudentReports({ open, onClose, filters = {} }) {
       else if (type === "ages") {
         const groups = [{ range: "6–10", min: 6, max: 10 }, { range: "11–15", min: 11, max: 15 }, { range: "16–21", min: 16, max: 21 }, { range: "22+", min: 22, max: 200 }];
         setRows(groups.map((group) => ({ range: group.range, count: selected.filter((s) => age(s.dob) >= group.min && age(s.dob) <= group.max).length })));
-      } else if (type === "guardians") setRows(selected.map((s) => ({ admissionNo: s.admissionNo, name: s.fullName, guardian: s.guardian?.fullName, primary: s.guardian?.phonePrimary, secondary: s.guardian?.phoneSecondary })));
+      } else if (type === "guardians") setRows(selected.map((s) => ({ admissionNo: s.admissionNo, name: s.fullName, guardian: s.guardian?.fullName, primary: s.guardian?.phonePrimary })));
       else setRows(selected.map((s) => ({ admissionNo: s.admissionNo, name: s.studentType === "MONK" ? s.ordinationName || s.fullName : s.fullName, type: s.studentType, status: s.status, joinDate: s.joinDate, age: age(s.dob) })));
     } catch (err) { setError(err?.message || String(err)); } finally { setLoading(false); }
   };

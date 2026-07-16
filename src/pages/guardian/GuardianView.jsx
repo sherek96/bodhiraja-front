@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Drawer from '@mui/material/Drawer';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Avatar from '@mui/material/Avatar';
-import { getAssetUrl } from '../../services/api';
+import { GuardianService, getAssetUrl } from '../../services/api';
 import Chip from '@mui/material/Chip';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import Divider from '@mui/material/Divider';
+import CircularProgress from '@mui/material/CircularProgress';
+import Alert from '@mui/material/Alert';
 
 // Premium Modern UI Icons
 import CloseIcon from '@mui/icons-material/Close';
@@ -17,6 +19,8 @@ import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import HistoryToggleOffIcon from '@mui/icons-material/HistoryToggleOff';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import BlockIcon from '@mui/icons-material/Block';
+import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 
 const drawerWidth = 440;
 
@@ -38,7 +42,21 @@ const formatTimestamp = (isoString) => {
   });
 };
 
-function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, canManage = true }) {
+function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, onStudentClick, canManage = true }) {
+  const [linkedStudents, setLinkedStudents] = useState([]);
+  const [loadingStudents, setLoadingStudents] = useState(false);
+
+  useEffect(() => {
+    if (!open || !guardian?.id) return;
+    let active = true;
+    setLoadingStudents(true);
+    GuardianService.getLinkedStudents(guardian.id)
+      .then((data) => { if (active) setLinkedStudents(data || []); })
+      .catch(() => { if (active) setLinkedStudents([]); })
+      .finally(() => { if (active) setLoadingStudents(false); });
+    return () => { active = false; };
+  }, [open, guardian?.id]);
+
   if (!guardian) return null;
 
   const currentStatus = STATUS_CONFIG[guardian.status] || { label: guardian.status, bg: 'rgba(0,0,0,0.04)', text: '#2d3748' };
@@ -74,6 +92,7 @@ function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, can
 
       {/* BODY WORKSPACE SECTION */}
       <Box sx={{ flex: 1, overflowY: 'auto', p: 3, pb: '100px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {!guardian.sensitiveDataVisible && <Alert severity="info">Sensitive NIC, birth date, contact, and address details are masked for your role.</Alert>}
         
         {/* Top Identification Display */}
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', bgcolor: '#f8fafc', p: 3, borderRadius: '16px' }}>
@@ -143,9 +162,10 @@ function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, can
             <Box>
               <Typography variant="caption" color="text.secondary" display="block">WhatsApp Number</Typography>
               <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: 'monospace' }}>
-                {guardian.phoneSecondary || 'None Registered'}
+                {guardian.whatsappNumber || 'None Registered'}
               </Typography>
             </Box>
+            <Box><Typography variant="caption" color="text.secondary" display="block">Email Address</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{guardian.email || 'None Registered'}</Typography></Box>
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
                 <LocationOnOutlinedIcon sx={{ fontSize: 16, color: 'text.secondary', mt: 0.3 }} />
@@ -158,6 +178,27 @@ function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, can
               </Box>
             </Box>
           </Box>
+        </Box>
+
+        <Divider />
+
+        <Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+            <SchoolOutlinedIcon color="primary" sx={{ fontSize: 20 }} />
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>Students under care</Typography>
+          </Box>
+          {loadingStudents ? <Box sx={{ py: 3, display: 'grid', placeItems: 'center' }}><CircularProgress size={24} /></Box>
+            : linkedStudents.length === 0 ? <Typography variant="body2" color="text.secondary" sx={{ pl: 4 }}>No students are currently assigned to this guardian.</Typography>
+            : <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              {linkedStudents.map((student) => <Box key={student.id} sx={{ border: '1px solid #edf2f7', borderRadius: '12px', p: 2 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                  <Box><Typography variant="body2" fontWeight={800}>{student.fullName}</Typography><Typography variant="caption" color="text.secondary">{student.admissionNo} · {student.classroomName || 'No current class'}{student.academicYearName ? ` · ${student.academicYearName}` : ''}</Typography></Box>
+                  <Chip size="small" label={student.status} color={student.status === 'ACTIVE' ? 'success' : 'default'} />
+                </Box>
+                <Typography variant="caption" display="block" sx={{ mt: 1, fontWeight: 700 }}>{String(student.relationship || 'OTHER').replaceAll('_', ' ')}</Typography>
+                <Button size="small" endIcon={<ArrowForwardIcon />} onClick={() => onStudentClick?.(student)} sx={{ mt: 1, textTransform: 'none', fontWeight: 700 }}>View student profile</Button>
+              </Box>)}
+            </Box>}
         </Box>
 
         <Divider />

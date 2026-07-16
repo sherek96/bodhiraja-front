@@ -15,6 +15,7 @@ import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
 import Avatar from "@mui/material/Avatar";
 import FormHelperText from "@mui/material/FormHelperText";
+import Chip from "@mui/material/Chip";
 
 // Premium Modern Icons
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
@@ -25,9 +26,6 @@ import { parseSriLankanNic, validateGuardianForm } from "../../utils/validators"
 import FormValidationSummary from "../../components/FormValidationSummary";
 import { useSaveFeedback } from "../../context/SaveFeedbackContext";
 
-// Standard institutional honorifics including monastic contexts
-const TITLES = ["MR", "MRS", "MISS", "DR", "VEN"];
-
 const initialFormState = {
   title: "",
   fullName: "",
@@ -35,13 +33,14 @@ const initialFormState = {
   dob: "",
   gender: "",
   phonePrimary: "",
-  phoneSecondary: "",
+  whatsappNumber: "",
+  email: "",
   address: "",
   status: "ACTIVE",
 };
 
 function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
-  const { confirmSave, showSaveSuccess } = useSaveFeedback();
+  const { confirmSave, showSaveSuccess, showError } = useSaveFeedback();
   const isEditMode = Boolean(guardian);
 
   const [formData, setFormData] = useState(initialFormState);
@@ -49,9 +48,11 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
   const [loadingOptions, setLoadingOptions] = useState(false);
   const [statuses, setStatuses] = useState([]);
   const [genders, setGenders] = useState([]);
+  const [titles, setTitles] = useState([]);
   const [errors, setErrors] = useState({});
   const [profilePictureFile, setProfilePictureFile] = useState(null);
   const [profilePreview, setProfilePreview] = useState("");
+  const [fileError, setFileError] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -59,12 +60,14 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
     const hydrateGuardianStatuses = async () => {
       setLoadingOptions(true);
       try {
-        const [resStatuses, resGenders] = await Promise.all([
+        const [resStatuses, resGenders, resTitles] = await Promise.all([
           GuardianService.getStatuses().catch(() => []),
           GuardianService.getGenders().catch(() => []),
+          GuardianService.getTitles().catch(() => []),
         ]);
         setStatuses(Array.isArray(resStatuses) ? resStatuses : []);
         setGenders(Array.isArray(resGenders) ? resGenders : []);
+        setTitles(Array.isArray(resTitles) ? resTitles : []);
       } catch (err) {
         console.error("Intercepted operational dataset hydration failure:", err);
       } finally {
@@ -79,11 +82,13 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
     if (open) {
       setErrors({});
       setProfilePictureFile(null);
+      setFileError("");
       setProfilePreview(getAssetUrl(guardian?.profilePicture));
       if (guardian) {
         setFormData({
           ...guardian,
-          phoneSecondary: guardian.phoneSecondary || "",
+          whatsappNumber: guardian.whatsappNumber || "",
+          email: guardian.email || "",
           address: guardian.address || "",
           status: guardian.status || "ACTIVE",
           dob: guardian.dob || "",
@@ -121,7 +126,13 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
     if (!confirmed) return;
     setSubmitting(true);
 
-    const payload = { ...formData };
+    const payload = {
+      ...formData,
+      fullName: formData.fullName.trim().replace(/\s+/g, " "), nic: formData.nic.trim().toUpperCase(),
+      phonePrimary: formData.phonePrimary.replace(/\D/g, ""),
+      whatsappNumber: formData.whatsappNumber.replace(/\D/g, ""), email: formData.email.trim().toLowerCase(),
+      address: formData.address.trim().replace(/\s+/g, " "),
+    };
 
     // Business Rule Compliance: Strip status out completely during new insertions
     if (!isEditMode) {
@@ -142,7 +153,7 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
       onClose();
       showSaveSuccess(isEditMode ? "Guardian changes saved successfully." : "Guardian registered successfully.");
     } catch (err) {
-      alert(`System Submission Failure: ${err}`);
+      showError(err?.message || String(err) || "Unable to save the guardian profile.");
     } finally {
       setSubmitting(false);
     }
@@ -155,10 +166,12 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
     setErrors((prev) => ({ ...prev, [name]: validationErrors[name] }));
   };
 
-  const visibleStatuses = [...statuses];
+  const visibleStatuses = guardian?.status === "INACTIVE" ? [...statuses] : statuses.filter((status) => status !== "INACTIVE");
   if (isEditMode && guardian?.status && !visibleStatuses.includes(guardian.status)) {
     visibleStatuses.push(guardian.status);
   }
+  const nicMetadata = parseSriLankanNic(formData.nic);
+  const nicFormat = /^\d{12}$/.test(formData.nic?.trim() || "") ? "New 12-digit NIC" : /^\d{9}[vVxX]$/.test(formData.nic?.trim() || "") ? "Legacy NIC" : "";
 
   return (
     <Dialog
@@ -199,12 +212,13 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
                     Choose Profile Picture
                     <input hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
                       const file = event.target.files?.[0] || null;
-                      if (file && file.size > 5 * 1024 * 1024) { alert("Profile picture must not exceed 5 MB."); event.target.value = ""; return; }
+                      if (file && file.size > 5 * 1024 * 1024) { setFileError("Profile picture must not exceed 5 MB."); event.target.value = ""; return; }
+                      setFileError("");
                       setProfilePictureFile(file);
                       setProfilePreview(file ? URL.createObjectURL(file) : getAssetUrl(guardian?.profilePicture));
                     }} />
                   </Button>
-                  <Typography variant="caption" color="text.secondary">JPG, PNG or WebP. Maximum 5 MB.</Typography>
+                  <Typography variant="caption" color={fileError ? "error" : "text.secondary"}>{fileError || "JPG, PNG or WebP. Maximum 5 MB."}</Typography>
                 </Box>
               </Grid>
               
@@ -213,7 +227,7 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
                 <FormControl fullWidth required error={Boolean(errors.title)}>
                   <InputLabel>Title</InputLabel>
                   <Select name="title" value={formData.title} label="Title" onChange={handleChange}>
-                    {TITLES.map((t) => (
+                    {titles.map((t) => (
                       <MenuItem key={t} value={t}>{t}</MenuItem>
                     ))}
                   </Select>
@@ -248,18 +262,19 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
                   error={Boolean(errors.nic)}
                   helperText={errors.nic}
                 />
+                {nicMetadata && <Chip size="small" color="success" label={`NIC verified · ${nicFormat}`} sx={{ mt: 1 }} />}
               </Grid>
 
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField name="dob" label="Date of Birth" type="date" fullWidth required value={formData.dob} onChange={handleChange}
                   error={Boolean(errors.dob)} helperText={errors.dob || "Automatically inferred from a valid NIC."}
-                  slotProps={{ inputLabel: { shrink: true } }} />
+                  slotProps={{ inputLabel: { shrink: true }, htmlInput: { readOnly: Boolean(nicMetadata) } }} />
               </Grid>
 
               <Grid size={{ xs: 12, sm: 6 }}>
                 <FormControl fullWidth required error={Boolean(errors.gender)}>
                   <InputLabel>Gender</InputLabel>
-                  <Select name="gender" value={formData.gender} label="Gender" onChange={handleChange}>
+                  <Select name="gender" value={formData.gender} label="Gender" onChange={handleChange} disabled={Boolean(nicMetadata)}>
                     {genders.map((gender) => <MenuItem key={gender} value={gender}>{gender}</MenuItem>)}
                   </Select>
                   {errors.gender && <FormHelperText>{errors.gender}</FormHelperText>}
@@ -280,18 +295,8 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
                 />
               </Grid>
 
-              {/* Backup Secondary Mobile */}
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField
-                  name="phoneSecondary"
-                  label="WhatsApp Number (Optional)"
-                  fullWidth
-                  value={formData.phoneSecondary}
-                  onChange={handleChange}
-                  slotProps={{ htmlInput: { style: { fontFamily: "monospace" } } }}
-                  error={Boolean(errors.phoneSecondary)} helperText={errors.phoneSecondary}
-                />
-              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}><TextField name="whatsappNumber" label="WhatsApp Number (Optional)" fullWidth value={formData.whatsappNumber} onChange={handleChange} error={Boolean(errors.whatsappNumber)} helperText={errors.whatsappNumber} /></Grid>
+              <Grid size={{ xs: 12, sm: 6 }}><TextField name="email" label="Email Address (Optional)" type="email" fullWidth value={formData.email} onChange={handleChange} error={Boolean(errors.email)} helperText={errors.email} /></Grid>
 
               {/* Operational Status Override (Edit Mode Exclusive) */}
               {isEditMode && (
