@@ -114,17 +114,24 @@ export const StudentService = {
   uploadProfilePicture: (id, file) => uploadProfilePicture("students", id, file),
   getStatuses: () => client("/enums/student-statuses"),
   getStudentTypes: () => client("/enums/student-types"),
+  getGuardianRelationships: () => client("/enums/guardian-relationships"),
 };
 
 export const GuardianService = {
-  getAll: () => client("/guardians"),
+  getAll: () => client("/guardians/report"),
+  getPage: (params = {}) => client(`/guardians?${new URLSearchParams(Object.entries(params).filter(([, value]) => value !== "" && value != null)).toString()}`),
+  getReport: (params = {}) => client(`/guardians/report?${new URLSearchParams(Object.entries(params).filter(([, value]) => value !== "" && value != null)).toString()}`),
   getById: (id) => client(`/guardians/${id}`),
+  getLinkedStudents: (id) => client(`/guardians/${id}/students`),
+  getRelationshipSummary: () => client("/guardians/relationship-summary"),
   create: (data) => client("/guardians", { body: data, method: "POST" }),
   update: (id, data) => client(`/guardians/${id}`, { body: data, method: "PUT" }),
   delete: (id) => client(`/guardians/${id}`, { method: "DELETE" }),
+  deactivate: (id, data = {}) => client(`/guardians/${id}/deactivate`, { body: data, method: "POST" }),
   uploadProfilePicture: (id, file) => uploadProfilePicture("guardians", id, file),
   getStatuses: () => client("/enums/guardian-statuses"),
   getGenders: () => client("/enums/genders"),
+  getTitles: () => client("/enums/titles"),
 };
 
 export const UserService = {

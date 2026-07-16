@@ -245,10 +245,6 @@ function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canMa
             </Box>
 
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">Secondary Emergency Line</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: 'monospace' }}>
-                {student.guardian?.phoneSecondary || 'None Registered'}
-              </Typography>
             </Box>
 
             <Box>

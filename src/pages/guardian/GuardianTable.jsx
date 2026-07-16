@@ -1,249 +1,44 @@
-import React, { useState } from "react";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import Chip from "@mui/material/Chip";
-import IconButton from "@mui/material/IconButton";
-import Tooltip from "@mui/material/Tooltip";
-import TextField from "@mui/material/TextField";
-import InputAdornment from "@mui/material/InputAdornment";
-import TablePagination from "@mui/material/TablePagination";
-import Avatar from "@mui/material/Avatar";
+import { useEffect, useState } from "react";
+import { Avatar, Box, Button, Chip, IconButton, InputAdornment, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TextField, Tooltip, Typography } from "@mui/material";
+import SearchIcon from "@mui/icons-material/Search";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { getAssetUrl } from "../../services/api";
 
-// Premium Modern Icons
-import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
-import SearchIcon from "@mui/icons-material/Search";
+const relationships = ["FATHER", "MOTHER", "TEMPLE_GUARDIAN", "GRANDPARENT", "UNCLE", "AUNT", "SIBLING", "LEGAL_GUARDIAN", "OTHER"];
 
-// Status Configuration Dictionary Map
-const STATUS_CONFIG = {
-  ACTIVE: { label: "Active", bg: "rgba(46, 125, 50, 0.08)", text: "#2e7d32" },
-  INACTIVE: { label: "Inactive", bg: "rgba(113, 128, 150, 0.12)", text: "#4a5568" },
-};
+export default function GuardianTable({ guardians = [], totalElements = 0, page = 0, rowsPerPage = 10, onQueryChange, onPageChange, onRowsPerPageChange, onViewClick }) {
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
+  const [relationship, setRelationship] = useState("");
+  const [gender, setGender] = useState("");
+  const [multipleStudents, setMultipleStudents] = useState("");
+  const [missingContact, setMissingContact] = useState("");
+  const [orderBy, setOrderBy] = useState("fullName");
+  const [order, setOrder] = useState("asc");
 
-function GuardianTable({ guardians = [], onViewClick }) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
+  useEffect(() => {
+    const timer = window.setTimeout(() => onQueryChange({ search: search.trim(), status, relationship, gender, multipleStudents,
+      missingContact, sort: `${orderBy},${order}` }), 300);
+    return () => window.clearTimeout(timer);
+  }, [search, status, relationship, gender, multipleStudents, missingContact, orderBy, order, onQueryChange]);
 
-  const handleSearchChange = (event) => {
-    setSearchQuery(event.target.value);
-    setPage(0);
-  };
-
-  const handleChangePage = (event, newPage) => {
-    setPage(newPage);
-  };
-
-  const handleChangeRowsPerPage = (event) => {
-    setRowsPerPage(parseInt(event.target.value, 10));
-    setPage(0);
-  };
-
-  // ==========================================
-  // PIPELINE STAGE A: Search Query Filtering
-  // ==========================================
-  const filteredGuardians = guardians.filter((guardian) => {
-    const query = searchQuery.toLowerCase().trim();
-    if (!query) return true;
-
-    const matchName = guardian.fullName?.toLowerCase().includes(query);
-    const matchNic = guardian.nic?.toLowerCase().includes(query);
-    const matchPhone = guardian.phonePrimary?.toLowerCase().includes(query);
-
-    return matchName || matchNic || matchPhone;
-  });
-
-  // ==========================================
-  // PIPELINE STAGE B: Mathematical Page Slicing
-  // ==========================================
-  const startIndex = page * rowsPerPage;
-  const endIndex = startIndex + rowsPerPage;
-  const paginatedGuardians = filteredGuardians.slice(startIndex, endIndex);
-
-  return (
-    <Box sx={{ width: "100%", display: "flex", flexDirection: "column", gap: 2 }}>
-      
-      {/* TOOLBAR LAYER: Search Inputs */}
-      <Box sx={{ display: "flex", justifyContent: "flex-start", mb: 1 }}>
-        <TextField
-          placeholder="Search guardians by name, NIC, or phone..."
-          variant="outlined"
-          size="small"
-          value={searchQuery}
-          onChange={handleSearchChange}
-          sx={{
-            width: { xs: "100%", sm: "360px" },
-            "& .MuiOutlinedInput-root": {
-              borderRadius: "10px",
-              bgcolor: "#f8fafc",
-              "& fieldset": { borderColor: "#e2e8f0" },
-              "&:hover fieldset": { borderColor: "#cbd5e1" },
-            },
-          }}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon sx={{ color: "text.secondary", fontSize: 20 }} />
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
-      </Box>
-
-      {/* DATA LAYOUT FRAMEWORK */}
-      <TableContainer>
-        <Table sx={{ minWidth: 800 }} aria-label="paginated security guardian data grid">
-          <TableHead sx={{ bgcolor: "#f8fafc" }}>
-            <TableRow>
-              <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2, borderRadius: "8px 0 0 8px" }}>
-                Guardian Details
-              </TableCell>
-              <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
-                National ID (NIC)
-              </TableCell>
-              <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
-                Primary Contact
-              </TableCell>
-              <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
-                WhatsApp Number
-              </TableCell>
-              <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
-                Status
-              </TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700, color: "text.primary", py: 2, pr: 3, borderRadius: "0 8px 8px 0" }}>
-                Profile Actions
-              </TableCell>
-            </TableRow>
-          </TableHead>
-
-          <TableBody>
-            {paginatedGuardians.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
-                  <Typography color="text.secondary" variant="body2" sx={{ fontWeight: 500 }}>
-                    No matching guardian profiles found.
-                  </Typography>
-                </TableCell>
-              </TableRow>
-            ) : (
-              paginatedGuardians.map((row) => {
-                const currentStatus = STATUS_CONFIG[row.status] || {
-                  label: row.status,
-                  bg: "rgba(0,0,0,0.04)",
-                  text: "#2d3748",
-                };
-
-                return (
-                  <TableRow
-                    key={row.id}
-                    sx={{
-                      "&:last-child td, &:last-child th": { border: 0 },
-                      transition: "background-color 0.2s ease",
-                      "&:hover": { bgcolor: "rgba(0, 0, 0, 0.01)" },
-                    }}
-                  >
-                    {/* Identity Core */}
-                    <TableCell sx={{ py: 2 }}>
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                        <Avatar src={getAssetUrl(row.profilePicture) || undefined} sx={{ width: 38, height: 38, bgcolor: "secondary.main", fontSize: 15 }}>
-                          {row.fullName?.charAt(0)?.toUpperCase() || "G"}
-                        </Avatar>
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: "primary.main", textTransform: "capitalize" }}>
-                          {row.title ? `${row.title}. ` : ""}{row.fullName}
-                        </Typography>
-                      </Box>
-                    </TableCell>
-
-                    {/* Identity Number */}
-                    <TableCell sx={{ py: 2 }}>
-                      <Typography variant="body2" sx={{ fontFamily: "monospace", color: "text.primary", fontWeight: 500 }}>
-                        {row.nic || "—"}
-                      </Typography>
-                    </TableCell>
-
-                    {/* Primary Secure Line */}
-                    <TableCell sx={{ py: 2 }}>
-                      <Typography variant="body2" sx={{ fontFamily: "monospace", fontWeight: 500 }}>
-                        {row.phonePrimary}
-                      </Typography>
-                    </TableCell>
-
-                    {/* Backup Secure Line */}
-                    <TableCell sx={{ py: 2 }}>
-                      <Typography variant="body2" sx={{ fontFamily: "monospace", color: row.phoneSecondary ? "text.primary" : "text.secondary" }}>
-                        {row.phoneSecondary || "—"}
-                      </Typography>
-                    </TableCell>
-
-                    {/* Operational Status */}
-                    <TableCell sx={{ py: 2 }}>
-                      <Chip
-                        label={currentStatus.label}
-                        size="small"
-                        sx={{
-                          fontWeight: 700,
-                          fontSize: "11px",
-                          borderRadius: "6px",
-                          px: 0.5,
-                          bgcolor: currentStatus.bg,
-                          color: currentStatus.text,
-                        }}
-                      />
-                    </TableCell>
-
-                    {/* Inspection Profile Opener */}
-                    <TableCell align="right" sx={{ py: 2, pr: 2 }}>
-                      <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-                        <Tooltip title="Open Full Inspection Profile">
-                          <IconButton
-                            size="small"
-                            onClick={() => onViewClick(row)}
-                            sx={{
-                              color: "text.secondary",
-                              "&:hover": { color: "primary.main", bgcolor: "rgba(0,0,0,0.03)" },
-                            }}
-                          >
-                            <VisibilityOutlinedIcon sx={{ fontSize: 18 }} />
-                          </IconButton>
-                        </Tooltip>
-                      </Box>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
-
-      {/* FOOTER NAVIGATION LAYER */}
-      <TablePagination
-        rowsPerPageOptions={[5, 10, 25]}
-        component="div"
-        count={filteredGuardians.length}
-        rowsPerPage={rowsPerPage}
-        page={page}
-        onPageChange={handleChangePage}
-        onRowsPerPageChange={handleChangeRowsPerPage}
-        sx={{
-          borderTop: "1px solid #edf2f7",
-          color: "text.secondary",
-          "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": {
-            fontSize: "13px",
-            fontWeight: 500,
-          },
-        }}
-      />
+  const clear = () => { setSearch(""); setStatus(""); setRelationship(""); setGender(""); setMultipleStudents(""); setMissingContact(""); setOrderBy("fullName"); setOrder("asc"); };
+  const selectProps = { size: "small", sx: { minWidth: 145 } };
+  return <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.25 }}>
+      <TextField size="small" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, NIC, phone or email…" sx={{ minWidth: 280 }} slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> } }} />
+      <TextField select label="Status" value={status} onChange={(e) => setStatus(e.target.value)} {...selectProps}><MenuItem value="">All statuses</MenuItem><MenuItem value="ACTIVE">Active</MenuItem><MenuItem value="INACTIVE">Inactive</MenuItem></TextField>
+      <TextField select label="Relationship" value={relationship} onChange={(e) => setRelationship(e.target.value)} {...selectProps}><MenuItem value="">All relationships</MenuItem>{relationships.map((item) => <MenuItem key={item} value={item}>{item.replaceAll("_", " ")}</MenuItem>)}</TextField>
+      <TextField select label="Gender" value={gender} onChange={(e) => setGender(e.target.value)} {...selectProps}><MenuItem value="">All genders</MenuItem><MenuItem value="MALE">Male</MenuItem><MenuItem value="FEMALE">Female</MenuItem></TextField>
+      <TextField select label="Student links" value={multipleStudents} onChange={(e) => setMultipleStudents(e.target.value)} {...selectProps}><MenuItem value="">Any count</MenuItem><MenuItem value="true">Multiple students</MenuItem><MenuItem value="false">One or none</MenuItem></TextField>
+      <TextField select label="Contact completeness" value={missingContact} onChange={(e) => setMissingContact(e.target.value)} {...selectProps}><MenuItem value="">All contacts</MenuItem><MenuItem value="true">Missing contact</MenuItem><MenuItem value="false">Complete contact</MenuItem></TextField>
+      <TextField select label="Sort by" value={orderBy} onChange={(e) => setOrderBy(e.target.value)} {...selectProps}><MenuItem value="fullName">Name</MenuItem><MenuItem value="nic">NIC</MenuItem><MenuItem value="phonePrimary">Primary phone</MenuItem><MenuItem value="linkedStudentCount">Linked students</MenuItem><MenuItem value="status">Status</MenuItem><MenuItem value="createdAt">Registration date</MenuItem></TextField>
+      <TextField select label="Direction" value={order} onChange={(e) => setOrder(e.target.value)} {...selectProps}><MenuItem value="asc">Ascending</MenuItem><MenuItem value="desc">Descending</MenuItem></TextField>
+      <Button onClick={clear}>Clear filters</Button>
     </Box>
-  );
+    <TableContainer><Table sx={{ minWidth: 900 }}><TableHead sx={{ bgcolor: "#f8fafc" }}><TableRow>{["Guardian", "NIC", "Primary Mobile", "Students", "Status", "Registered", ""].map((label) => <TableCell key={label} align={label === "" ? "right" : "left"} sx={{ fontWeight: 800 }}>{label}</TableCell>)}</TableRow></TableHead>
+      <TableBody>{guardians.length ? guardians.map((row) => <TableRow key={row.id} hover><TableCell><Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}><Avatar src={getAssetUrl(row.profilePicture) || undefined}>{row.fullName?.[0]}</Avatar><Box><Typography variant="body2" fontWeight={700}>{row.title ? `${row.title}. ` : ""}{row.fullName}</Typography><Typography variant="caption" color="text.secondary">{row.email || "—"}</Typography></Box></Box></TableCell><TableCell sx={{ fontFamily: "monospace" }}>{row.nic || "—"}</TableCell><TableCell sx={{ fontFamily: "monospace" }}>{row.phonePrimary || "—"}</TableCell><TableCell><Chip size="small" label={row.linkedStudentCount ?? 0} /></TableCell><TableCell><Chip size="small" color={row.status === "ACTIVE" ? "success" : "default"} label={row.status} /></TableCell><TableCell>{row.createdAt ? new Date(row.createdAt).toLocaleDateString() : "—"}</TableCell><TableCell align="right"><Tooltip title="View profile"><IconButton onClick={() => onViewClick(row)}><VisibilityOutlinedIcon fontSize="small" /></IconButton></Tooltip></TableCell></TableRow>) : <TableRow><TableCell colSpan={7} align="center" sx={{ py: 6 }}>No matching guardian profiles found.</TableCell></TableRow>}</TableBody>
+    </Table></TableContainer>
+    <TablePagination rowsPerPageOptions={[5, 10, 25, 50]} component="div" count={totalElements} page={page} rowsPerPage={rowsPerPage} onPageChange={(event, value) => onPageChange(value)} onRowsPerPageChange={(event) => onRowsPerPageChange(Number(event.target.value))} />
+  </Box>;
 }
-
-export default GuardianTable;

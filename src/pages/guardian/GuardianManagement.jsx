@@ -1,31 +1,50 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Typography from "@mui/material/Typography";
 import Grid from "@mui/material/Grid";
 import CircularProgress from "@mui/material/CircularProgress";
+import LinearProgress from "@mui/material/LinearProgress";
 import Alert from "@mui/material/Alert";
 import AddIcon from "@mui/icons-material/Add";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
 
 // Centralized service gateway connection
-import { GuardianService } from "../../services/api";
+import { GuardianService, StudentService } from "../../services/api";
 
 // Child Components
 import GuardianTable from "./GuardianTable";
 import GuardianView from "./GuardianView"; 
 import GuardianForm from "./GuardianForm";
+import StudentView from "../student/StudentView";
+import GuardianDeactivationDialog from "./GuardianDeactivationDialog";
+import GuardianReports from "./GuardianReports";
 import { useAuth } from "../../context/AuthContext";
 import { canManage } from "../../security/accessControl";
+import { useSaveFeedback } from "../../context/SaveFeedbackContext";
 
 function GuardianManagement() {
   const { user } = useAuth();
+  const { showSaveSuccess, showError } = useSaveFeedback();
   const hasFullAccess = canManage(user?.roles, "Guardians");
   // 1. Core Network Lifecycle States
   const [guardians, setGuardians] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [relationshipSummary, setRelationshipSummary] = useState({ parents: 0, other: 0, relationships: 0 });
+  const [studentProfile, setStudentProfile] = useState(null);
+  const [deactivation, setDeactivation] = useState(null);
+  const [deactivating, setDeactivating] = useState(false);
+  const [replacementGuardians, setReplacementGuardians] = useState([]);
+  const [totalElements, setTotalElements] = useState(0);
+  const [pageSummary, setPageSummary] = useState({ active: 0, inactive: 0 });
+  const [query, setQuery] = useState({ sort: "fullName,asc" });
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [reportsOpen, setReportsOpen] = useState(false);
 
   // 2. Interactive Control States
   const [selectedGuardian, setSelectedGuardian] = useState(null);
@@ -33,12 +52,15 @@ function GuardianManagement() {
   const [isFormOpen, setIsFormOpen] = useState(false);
 
   // 3. Service Request: Pull down full registry list from central layer
-  const fetchGuardians = async () => {
+  const fetchGuardians = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await GuardianService.getAll();
-      setGuardians(data);
+      const [data, summary] = await Promise.all([GuardianService.getPage({ ...query, page, size: rowsPerPage }), GuardianService.getRelationshipSummary()]);
+      setGuardians(data.content || []);
+      setTotalElements(data.totalElements || 0);
+      setPageSummary(data.summary || { active: 0, inactive: 0 });
+      setRelationshipSummary(summary || { parents: 0, other: 0, relationships: 0 });
     } catch (err) {
       console.error("Backend connection failure:", err);
       setError(
@@ -46,49 +68,60 @@ function GuardianManagement() {
       );
     } finally {
       setLoading(false);
+      setHasLoaded(true);
     }
-  };
+  }, [query, page, rowsPerPage]);
 
   useEffect(() => {
     fetchGuardians();
+  }, [fetchGuardians]);
+
+  const handleQueryChange = useCallback((nextQuery) => {
+    setQuery((current) => Object.keys({ ...current, ...nextQuery }).some((key) => (current[key] || "") !== (nextQuery[key] || "")) ? nextQuery : current);
+    setPage(0);
   }, []);
 
   // 4. SOFT DELETE / DEACTIVATE Request: Handled cleanly via Service contract
   const handleSoftDelete = async (guardian) => {
-    const confirmDeactivation = window.confirm(
-      `Are you sure you want to deactivate the institutional profile for ${guardian.fullName}?`,
-    );
-
-    if (!confirmDeactivation) return;
-
     try {
-      // Execute declarative abstraction rule
-      await GuardianService.delete(guardian.id);
-
-      // Success sequence:
-      setIsDrawerOpen(false); 
-      setSelectedGuardian(null); 
-      await fetchGuardians(); // Trigger instant dashboard refresh loop
+      const linkedStudents = await GuardianService.getLinkedStudents(guardian.id);
+      const activeOptions = await GuardianService.getReport({ status: "ACTIVE", sort: "fullName,asc" });
+      setReplacementGuardians(activeOptions || []);
+      setDeactivation({ guardian, affectedStudents: (linkedStudents || []).filter((student) => student.status === "ACTIVE") });
     } catch (err) {
-      console.error("Soft-delete transmission error:", err);
-      alert(`System Error: ${err}`);
+      showError(err?.message || String(err) || "Unable to inspect linked students.");
+    }
+  };
+
+  const confirmDeactivation = async (payload) => {
+    setDeactivating(true);
+    try {
+      await GuardianService.deactivate(deactivation.guardian.id, payload);
+      const affectedCount = deactivation.affectedStudents.length;
+      setDeactivation(null); setIsDrawerOpen(false); setSelectedGuardian(null);
+      await fetchGuardians();
+      showSaveSuccess(`Guardian deactivated successfully.${affectedCount ? ` ${affectedCount} active student${affectedCount === 1 ? " was" : "s were"} reassigned.` : ""}`);
+    } catch (err) {
+      showError(err?.message || String(err) || "Unable to deactivate the guardian.");
+    } finally {
+      setDeactivating(false);
     }
   };
 
   // 5. Dynamic Summary KPI Metrics
-  const totalGuardians = guardians.length;
-  const activeGuardians = guardians.filter((g) => g.status === "ACTIVE").length;
+  const totalGuardians = totalElements;
+  const activeGuardians = pageSummary.active;
   
   // Checking for primary parental relationship split (Father/Mother vs. Extended Relatives/Guardians)
-  const primaryParentsCount = guardians.filter(
-    (g) => g.relationship === "Father" || g.relationship === "Mother",
-  ).length;
-  const otherGuardiansCount = totalGuardians - primaryParentsCount;
+  const primaryParentsCount = relationshipSummary.parents;
+  const otherGuardiansCount = relationshipSummary.other;
 
   // 6. Navigation Control Passers
-  const handleViewProfile = (guardian) => {
-    setSelectedGuardian(guardian);
-    setIsDrawerOpen(true);
+  const handleViewProfile = async (guardian) => {
+    try {
+      setSelectedGuardian(await GuardianService.getById(guardian.id));
+      setIsDrawerOpen(true);
+    } catch (err) { showError(err?.message || String(err)); }
   };
 
   const handleEditProfile = (guardian) => {
@@ -101,6 +134,7 @@ function GuardianManagement() {
     <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
       {/* Top Controls Bar */}
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
+        <Button variant="outlined" startIcon={<AssessmentOutlinedIcon />} onClick={() => setReportsOpen(true)} sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}>Reports</Button>
         <Button
           variant="outlined"
           startIcon={<RefreshIcon />}
@@ -227,7 +261,7 @@ function GuardianManagement() {
                   letterSpacing: "0.5px",
                 }}
               >
-                Parents / Other Family Split
+                Parent / Other Relationships
               </Typography>
               <Typography
                 variant="h3"
@@ -259,7 +293,7 @@ function GuardianManagement() {
           Guardian Registry Records
         </Typography>
 
-        {loading && (
+        {loading && !hasLoaded && (
           <Box
             sx={{
               display: "flex",
@@ -293,12 +327,16 @@ function GuardianManagement() {
           </Box>
         )}
 
-        {!loading && !error && (
+        {hasLoaded && !error && (
+          <Box sx={{ position: "relative" }}>{loading && <LinearProgress color="secondary" sx={{ position: "absolute", inset: "0 0 auto", zIndex: 1 }} />}
           <GuardianTable
             guardians={guardians}
+            totalElements={totalElements} page={page} rowsPerPage={rowsPerPage}
+            onQueryChange={handleQueryChange} onPageChange={setPage}
+            onRowsPerPageChange={(size) => { setRowsPerPage(size); setPage(0); }}
             onViewClick={handleViewProfile}
-            onEditClick={handleEditProfile}
           />
+          </Box>
         )}
       </Card>
 
@@ -313,7 +351,19 @@ function GuardianManagement() {
         onEditClick={handleEditProfile}
         onDeleteClick={handleSoftDelete}
         canManage={hasFullAccess}
+        onStudentClick={async (linkedStudent) => {
+          try {
+            const fullStudent = await StudentService.getById(linkedStudent.id);
+            setIsDrawerOpen(false);
+            setStudentProfile(fullStudent);
+          } catch (err) {
+            setError(err?.message || String(err));
+          }
+        }}
       />
+
+      <StudentView open={Boolean(studentProfile)} onClose={() => setStudentProfile(null)} student={studentProfile}
+        onEditClick={() => {}} onDeleteClick={() => {}} canManage={false} />
 
       {/* DUAL PURPOSE REGISTRATION MODAL */}
       <GuardianForm
@@ -325,6 +375,9 @@ function GuardianManagement() {
         guardian={selectedGuardian}
         onSaveSuccess={fetchGuardians}
       />
+      <GuardianDeactivationDialog guardian={deactivation?.guardian} affectedStudents={deactivation?.affectedStudents}
+        guardians={replacementGuardians} saving={deactivating} onClose={() => setDeactivation(null)} onConfirm={confirmDeactivation} />
+      <GuardianReports open={reportsOpen} onClose={() => setReportsOpen(false)} filters={query} />
     </Box>
   );
 }

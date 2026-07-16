@@ -40,6 +40,7 @@ const initialFormState = {
   status: "ACTIVE",
   joinDate: "",
   guardian: null, // Holds selected guardian object structure
+  guardianRelationship: "OTHER",
 };
 
 function StudentForm({ open, onClose, student, onSaveSuccess }) {
@@ -57,6 +58,7 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
   // Dynamic Lookup Arrays
   const [guardians, setGuardians] = useState([]);
   const [statuses, setStatuses] = useState([]);
+  const [relationships, setRelationships] = useState([]);
 
   // Dynamic API Fetch Execution Loop
   useEffect(() => {
@@ -66,14 +68,16 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
       setLoadingOptions(true);
       try {
         // Fetch statuses from backend along with full list of system guardians
-        const [resStatuses, resGuardians] = await Promise.all([
+        const [resStatuses, resGuardians, resRelationships] = await Promise.all([
           StudentService.getStatuses().catch(() => []),
           // Assuming GuardianService exposes an entity retrieval pattern
           GuardianService.getAll().catch(() => []), 
+          StudentService.getGuardianRelationships().catch(() => []),
         ]);
 
         setStatuses(Array.isArray(resStatuses) ? resStatuses : []);
         setGuardians(Array.isArray(resGuardians) ? resGuardians.filter((guardian) => guardian.status === "ACTIVE") : []);
+        setRelationships(Array.isArray(resRelationships) ? resRelationships : []);
       } catch (err) {
         console.error("Intercepted operational dataset hydration failure:", err);
       } finally {
@@ -101,6 +105,7 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
           status: student.status || "ACTIVE",
           joinDate: student.joinDate || "",
           guardian: student.guardian || null,
+          guardianRelationship: student.guardianRelationship || "OTHER",
         });
       } else {
         setFormData(initialFormState);
@@ -283,6 +288,16 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
                     }
                   }}
                 />
+              </Grid>
+
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <FormControl fullWidth required error={Boolean(errors.guardianRelationship)}>
+                  <InputLabel>Relationship to Student</InputLabel>
+                  <Select name="guardianRelationship" value={formData.guardianRelationship} label="Relationship to Student" onChange={handleChange}>
+                    {relationships.map((relationship) => <MenuItem key={relationship} value={relationship}>{relationship.replaceAll("_", " ")}</MenuItem>)}
+                  </Select>
+                  {errors.guardianRelationship && <Typography variant="caption" color="error" sx={{ ml: 1.75, mt: 0.5 }}>{errors.guardianRelationship}</Typography>}
+                </FormControl>
               </Grid>
 
               {/* 3. Core Demographic Inputs */}

@@ -240,7 +240,8 @@ export const validateGuardianForm = (data, isEditMode = false) => {
   }
   if (data.dob && calculateCurrentAge(new Date(data.dob)) < 18) errors.dob = "Guardian must be at least 18 years old.";
   if (data.phonePrimary && !REGEX_PATTERNS.PRIMARY_PHONE.test(data.phonePrimary.trim())) errors.phonePrimary = "Primary phone must contain 10 digits and start with 07.";
-  if (data.phoneSecondary && !REGEX_PATTERNS.PRIMARY_PHONE.test(data.phoneSecondary.trim())) errors.phoneSecondary = "WhatsApp number must contain 10 digits and start with 07.";
+  if (data.whatsappNumber && !REGEX_PATTERNS.PRIMARY_PHONE.test(data.whatsappNumber.trim())) errors.whatsappNumber = "WhatsApp number must contain 10 digits and start with 07.";
+  if (data.email && !REGEX_PATTERNS.EMAIL.test(data.email.trim())) errors.email = "Enter a valid email address.";
   if (data.address && data.address.trim().length < 10) errors.address = "Address must contain at least 10 characters.";
   return errors;
 };
@@ -251,6 +252,7 @@ export const validateStudentForm = (data, isEditMode = false) => {
     if (!data[field] || String(data[field]).trim() === "") errors[field] = "This field is required.";
   });
   if (!data.guardian?.id) errors.guardian = "Select an active guardian.";
+  if (!data.guardianRelationship) errors.guardianRelationship = "Select the guardian's relationship to this student.";
   if (isEditMode && !data.status) errors.status = "This field is required.";
   if (data.fullName && data.fullName.trim().split(/\s+/).length < 2) errors.fullName = "Full name must contain at least two words.";
 
