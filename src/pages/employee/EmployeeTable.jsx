@@ -13,7 +13,6 @@ import Tooltip from "@mui/material/Tooltip";
 import TextField from "@mui/material/TextField";
 import InputAdornment from "@mui/material/InputAdornment";
 import TablePagination from "@mui/material/TablePagination";
-import TableSortLabel from "@mui/material/TableSortLabel";
 import MenuItem from "@mui/material/MenuItem";
 import Avatar from "@mui/material/Avatar";
 import { getAssetUrl } from "../../services/api";
@@ -102,8 +101,6 @@ function EmployeeTable({ employees = [], onViewClick, onFilteredChange }) {
     return sort.direction === "asc" ? result : -result;
   }), [employees, searchQuery, statusFilter, designationFilter, sort]);
   useEffect(() => { onFilteredChange?.(filteredEmployees); }, [filteredEmployees, onFilteredChange]);
-  const changeSort = (key) => setSort((current) => ({ key, direction: current.key === key && current.direction === "asc" ? "desc" : "asc" }));
-
   // ==========================================
   // PIPELINE STAGE B: Mathematical Page Slicing
   // ==========================================
@@ -145,6 +142,15 @@ function EmployeeTable({ employees = [], onViewClick, onFilteredChange }) {
         />
         <TextField select label="Status" size="small" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(0); }} sx={{ minWidth: 160 }}><MenuItem value="ALL">All statuses</MenuItem>{Object.keys(STATUS_CONFIG).map((status) => <MenuItem key={status} value={status}>{STATUS_CONFIG[status].label}</MenuItem>)}</TextField>
         <TextField select label="Designation" size="small" value={designationFilter} onChange={(event) => { setDesignationFilter(event.target.value); setPage(0); }} sx={{ minWidth: 190 }}><MenuItem value="ALL">All designations</MenuItem>{designations.map((designation) => <MenuItem key={designation.id} value={String(designation.id)}>{designation.name}</MenuItem>)}</TextField>
+        <TextField select label="Sort by" size="small" value={sort.key} onChange={(event) => { setSort((current) => ({ ...current, key: event.target.value })); setPage(0); }} sx={{ minWidth: 170 }}>
+          <MenuItem value="empNo">Employee number</MenuItem>
+          <MenuItem value="fullName">Employee name</MenuItem>
+          <MenuItem value="nic">NIC</MenuItem>
+        </TextField>
+        <TextField select label="Direction" size="small" value={sort.direction} onChange={(event) => { setSort((current) => ({ ...current, direction: event.target.value })); setPage(0); }} sx={{ minWidth: 135 }}>
+          <MenuItem value="asc">Ascending</MenuItem>
+          <MenuItem value="desc">Descending</MenuItem>
+        </TextField>
       </Box>
 
       {/* DATA LAYOUT FRAMEWORK */}
@@ -163,19 +169,19 @@ function EmployeeTable({ employees = [], onViewClick, onFilteredChange }) {
                   borderRadius: "8px 0 0 8px",
                 }}
               >
-                <TableSortLabel active={sort.key === "fullName"} direction={sort.direction} onClick={() => changeSort("fullName")}>Employee Details</TableSortLabel>
+                Employee Details
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
-                <TableSortLabel active={sort.key === "nic"} direction={sort.direction} onClick={() => changeSort("nic")}>National ID (NIC)</TableSortLabel>
+                National ID (NIC)
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
-                <TableSortLabel active={sort.key === "designation"} direction={sort.direction} onClick={() => changeSort("designation")}>Designation & Rank</TableSortLabel>
+                Designation & Rank
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
                 Primary Contact
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
-                <TableSortLabel active={sort.key === "status"} direction={sort.direction} onClick={() => changeSort("status")}>Status</TableSortLabel>
+                Status
               </TableCell>
               <TableCell
                 align="right"
