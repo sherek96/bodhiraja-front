@@ -16,7 +16,6 @@ import TablePagination from "@mui/material/TablePagination";
 import Avatar from "@mui/material/Avatar";
 import Button from "@mui/material/Button";
 import MenuItem from "@mui/material/MenuItem";
-import TableSortLabel from "@mui/material/TableSortLabel";
 import { getAssetUrl } from "../../services/api";
 
 // Premium Modern Icons
@@ -69,11 +68,6 @@ function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage 
       guardianId: guardianFilter, admittedFrom: joinDateFrom, admittedTo: joinDateTo, sort: `${orderBy},${order}` }), 300);
     return () => window.clearTimeout(timer);
   }, [searchQuery, statusFilter, typeFilter, guardianFilter, joinDateFrom, joinDateTo, orderBy, order, onQueryChange]);
-
-  const handleSort = (field) => {
-    setOrder((current) => orderBy === field && current === "asc" ? "desc" : "asc");
-    setOrderBy(field);
-  };
 
   const clearFilters = () => {
     setSearchQuery("");
@@ -153,10 +147,10 @@ function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage 
           <TableHead sx={{ bgcolor: "#f8fafc" }}>
             <TableRow>
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2, borderRadius: "8px 0 0 8px" }}>
-                <TableSortLabel active={orderBy === "fullName"} direction={orderBy === "fullName" ? order : "asc"} onClick={() => handleSort("fullName")}>Student Details</TableSortLabel>
+                Student Details
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
-                <TableSortLabel active={orderBy === "studentType"} direction={orderBy === "studentType" ? order : "asc"} onClick={() => handleSort("studentType")}>Student Type</TableSortLabel>
+                Student Type
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
                 Primary Guardian
@@ -165,7 +159,7 @@ function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage 
                 Guardian Contact
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
-                <TableSortLabel active={orderBy === "status"} direction={orderBy === "status" ? order : "asc"} onClick={() => handleSort("status")}>Status</TableSortLabel>
+                Status
               </TableCell>
               <TableCell align="right" sx={{ fontWeight: 700, color: "text.primary", py: 2, pr: 3, borderRadius: "0 8px 8px 0" }}>
                 Profile Actions
