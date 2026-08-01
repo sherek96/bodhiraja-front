@@ -12,6 +12,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import TablePagination from "@mui/material/TablePagination";
 import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
+import Chip from "@mui/material/Chip";
 
 // Premium Modern Icons
 import SearchIcon from "@mui/icons-material/Search";
@@ -106,6 +107,9 @@ function SubjectTable({ subjects = [], onEditClick, onDeleteClick, canManage = t
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
                 Subject Specification Title
               </TableCell>
+              <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
+                Status
+              </TableCell>
               <TableCell align="right" sx={{ fontWeight: 700, color: "text.primary", py: 2, pr: 3, borderRadius: "0 8px 8px 0" }}>
                 Actions
               </TableCell>
@@ -115,7 +119,7 @@ function SubjectTable({ subjects = [], onEditClick, onDeleteClick, canManage = t
           <TableBody>
             {paginatedSubjects.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} align="center" sx={{ py: 6 }}>
+                <TableCell colSpan={5} align="center" sx={{ py: 6 }}>
                   <Typography color="text.secondary" variant="body2" sx={{ fontWeight: 500 }}>
                     No matching curriculum profiles found in this inventory domain.
                   </Typography>
@@ -158,13 +162,22 @@ function SubjectTable({ subjects = [], onEditClick, onDeleteClick, canManage = t
                     </Typography>
                   </TableCell>
 
+                  <TableCell sx={{ py: 2 }}>
+                    <Chip
+                      label={row.status || "ACTIVE"}
+                      size="small"
+                      color={row.status === "ACTIVE" ? "success" : row.status === "INACTIVE" ? "default" : "warning"}
+                      sx={{ fontWeight: 700 }}
+                    />
+                  </TableCell>
+
                   {/* Row Management Action Tools */}
                   <TableCell align="right" sx={{ py: 2, pr: 2 }}>
                     <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
                       <Tooltip title="Modify Specification" arrow>
                         <IconButton
                           size="small"
-                          disabled={!canManage}
+                          disabled={!canManage || row.status === "ARCHIVED"}
                           onClick={() => onEditClick(row)}
                           sx={{
                             color: "text.secondary",
@@ -175,10 +188,10 @@ function SubjectTable({ subjects = [], onEditClick, onDeleteClick, canManage = t
                         </IconButton>
                       </Tooltip>
 
-                      <Tooltip title="Evict from Catalog" arrow>
+                      <Tooltip title={row.status === "ARCHIVED" ? "Already archived" : "Archive Subject"} arrow>
                         <IconButton
                           size="small"
-                          disabled={!canManage}
+                          disabled={!canManage || row.status === "ARCHIVED"}
                           onClick={() => onDeleteClick(row)}
                           sx={{
                             color: "text.secondary",

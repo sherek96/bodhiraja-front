@@ -19,8 +19,9 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined"; 
 import MeetingRoomOutlinedIcon from "@mui/icons-material/MeetingRoomOutlined";
 import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 
-function ClassroomTable({ classrooms, onEditClick, onDeleteClick, canManage = true }) {
+function ClassroomTable({ classrooms, onViewClick, onEditClick, onDeleteClick, canManage = true }) {
   const [searchTerm, setSearchTerm] = useState("");
 
   // Safety filter fallback check protects against missing or null array inputs
@@ -73,6 +74,9 @@ function ClassroomTable({ classrooms, onEditClick, onDeleteClick, canManage = tr
               <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "30%" }}>
                 Assigned Class Teacher
               </TableCell>
+              <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "15%" }}>
+                Status
+              </TableCell>
               <TableCell align="right" sx={{ fontWeight: 700, color: "text.secondary", width: "15%", pr: 3 }}>
                 Actions
               </TableCell>
@@ -118,13 +122,27 @@ function ClassroomTable({ classrooms, onEditClick, onDeleteClick, canManage = tr
                     )}
                   </TableCell>
 
+                  <TableCell>
+                    <ChipMui
+                      label={classroom.status || "PLANNED"}
+                      size="small"
+                      color={classroom.status === "ACTIVE" ? "success" : classroom.status === "ARCHIVED" ? "warning" : "default"}
+                      sx={{ fontWeight: 700 }}
+                    />
+                  </TableCell>
+
                   {/* MODIFICATION CONTROLS */}
                   <TableCell align="right" sx={{ pr: 2 }}>
                     <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
+                      <Tooltip title="View Classroom Roster" arrow>
+                        <IconButton size="small" onClick={() => onViewClick(classroom)} sx={{ color: "text.secondary", "&:hover": { color: "secondary.main" } }}>
+                          <VisibilityOutlinedIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                       <Tooltip title="Modify Classroom Configuration" arrow>
                         <IconButton
                           size="small"
-                          disabled={!canManage}
+                          disabled={!canManage || classroom.status !== "PLANNED"}
                           onClick={() => onEditClick(classroom)}
                           sx={{ color: "text.secondary", "&:hover": { color: "primary.main" } }}
                         >
@@ -132,10 +150,10 @@ function ClassroomTable({ classrooms, onEditClick, onDeleteClick, canManage = tr
                         </IconButton>
                       </Tooltip>
 
-                      <Tooltip title="De-provision Container Shell" arrow>
+                      <Tooltip title={classroom.status === "PLANNED" ? "Archive Classroom" : "Only planned classrooms can be archived manually"} arrow>
                         <IconButton
                           size="small"
-                          disabled={!canManage}
+                          disabled={!canManage || classroom.status !== "PLANNED"}
                           onClick={() => onDeleteClick(classroom)}
                           sx={{ color: "text.secondary", "&:hover": { color: "error.main" } }}
                         >
@@ -148,7 +166,7 @@ function ClassroomTable({ classrooms, onEditClick, onDeleteClick, canManage = tr
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={4} align="center" sx={{ py: 8 }}>
+                <TableCell colSpan={5} align="center" sx={{ py: 8 }}>
                   <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
                     No classroom records match the active search criteria.
                   </Typography>

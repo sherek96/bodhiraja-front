@@ -25,6 +25,13 @@ const STUDENT_TYPE_CONFIG = {
   LAY: { label: "Lay Student", bg: "rgba(113, 128, 150, 0.12)", text: "#4a5568" },
 };
 
+const ENROLLMENT_STATUS_CONFIG = {
+  ACTIVE: { label: "Active", bg: "rgba(46, 125, 50, 0.08)", text: "#2e7d32" },
+  PROMOTED: { label: "Promoted", bg: "rgba(25, 118, 210, 0.08)", text: "#1976d2" },
+  WITHDRAWN: { label: "Withdrawn", bg: "rgba(211, 47, 47, 0.08)", text: "#d32f2f" },
+  COMPLETED: { label: "Completed", bg: "rgba(113, 128, 150, 0.12)", text: "#4a5568" },
+};
+
 function EnrollmentTable({ enrollments = [], onEditClick, onDeleteClick, canManage = true }) {
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -97,6 +104,8 @@ function EnrollmentTable({ enrollments = [], onEditClick, onDeleteClick, canMana
           <TableBody>
             {filteredEnrollments.length > 0 ? (
               filteredEnrollments.map((enrollment) => {
+                const enrollmentStatus = enrollment.status || (enrollment.isActive === false ? "COMPLETED" : "ACTIVE");
+                const statusConfig = ENROLLMENT_STATUS_CONFIG[enrollmentStatus] || ENROLLMENT_STATUS_CONFIG.COMPLETED;
                 const typeConfig =
                   STUDENT_TYPE_CONFIG[enrollment.student?.studentType] || {
                     label: enrollment.student?.studentType || "Student",
@@ -163,7 +172,7 @@ function EnrollmentTable({ enrollments = [], onEditClick, onDeleteClick, canMana
                             {enrollment.enrollmentDate || "—"}
                           </Typography>
                         </Box>
-                        <Chip label={enrollment.isActive === false ? "Inactive" : "Active"} size="small" sx={{ alignSelf: "flex-start", height: 20, borderRadius: "6px", fontSize: "11px", fontWeight: 700, bgcolor: enrollment.isActive === false ? "rgba(113, 128, 150, 0.12)" : "rgba(46, 125, 50, 0.08)", color: enrollment.isActive === false ? "#4a5568" : "#2e7d32" }} />
+                        <Chip label={statusConfig.label} size="small" sx={{ alignSelf: "flex-start", height: 20, borderRadius: "6px", fontSize: "11px", fontWeight: 700, bgcolor: statusConfig.bg, color: statusConfig.text }} />
                       </Box>
                     </TableCell>
 
@@ -172,7 +181,7 @@ function EnrollmentTable({ enrollments = [], onEditClick, onDeleteClick, canMana
                         <Tooltip title="Modify Enrollment" arrow>
                           <IconButton
                             size="small"
-                            disabled={!canManage}
+                            disabled={!canManage || enrollmentStatus !== "ACTIVE"}
                             onClick={() => onEditClick(enrollment)}
                             sx={{ color: "text.secondary", "&:hover": { color: "primary.main" } }}
                           >
@@ -183,7 +192,7 @@ function EnrollmentTable({ enrollments = [], onEditClick, onDeleteClick, canMana
                         <Tooltip title="Cancel Enrollment" arrow>
                           <IconButton
                             size="small"
-                            disabled={!canManage}
+                            disabled={!canManage || enrollmentStatus !== "ACTIVE"}
                             onClick={() => onDeleteClick(enrollment)}
                             sx={{ color: "text.secondary", "&:hover": { color: "error.main" } }}
                           >

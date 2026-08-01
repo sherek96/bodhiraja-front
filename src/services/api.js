@@ -136,7 +136,7 @@ export const GuardianService = {
 
 export const UserService = {
   getProfile: () => client("/users/me"),
-  getAll: () => client("/users"),
+  getPage: (params = {}) => client(`/users?${new URLSearchParams(Object.entries(params).filter(([, value]) => value !== "" && value != null)).toString()}`),
   getById: (id) => client(`/users/${id}`),
   create: (data) => client("/users", { body: data, method: "POST" }),
   update: (id, data) => client(`/users/${id}`, { body: data, method: "PUT" }),
@@ -149,8 +149,17 @@ export const UserService = {
 
 export const AcademicYearService = {
   getAll: () => client("/academic-years"),
+  getSummaries: () => client("/academic-years/summaries"),
+  getSummary: (id) => client(`/academic-years/${id}/summary`),
   create: (data) => client("/academic-years", {body: data, method: "POST"}),
-  getByActive: ()=> client("/academic-years/active")
+  update: (data) => client("/academic-years", {body: data, method: "POST"}),
+  getByActive: ()=> client("/academic-years/active"),
+  activate: (id) => client(`/academic-years/${id}/activate`, { method: "POST" }),
+  close: (id, force = false) => client(`/academic-years/${id}/close?force=${force}`, { method: "POST" }),
+  archive: (id) => client(`/academic-years/${id}/archive`, { method: "POST" }),
+  copyStructure: (sourceId, targetAcademicYearId) => client(`/academic-years/${sourceId}/copy-structure`, {
+    body: { targetAcademicYearId }, method: "POST"
+  })
 }
 
 export const SubjectService = {
@@ -164,6 +173,7 @@ export const ClassroomService = {
   getAll: () => client("/classrooms"),
   create: (data) => client("/classrooms", {body: data, method: "POST"}),
   getById: (id) => client(`/classrooms/${id}`),
+  getRoster: (id) => client(`/classrooms/${id}/roster`),
   getByYear: (id) => client(`/classrooms/year/${id}`),
   delete: (id) => client(`/classrooms/${id}`, { method: "DELETE" }),
 }
@@ -184,12 +194,18 @@ export const EnrollmentService = {
 
 export const PromotionService = {
   promoteBatch: (data) => client("/promotions/batch", { body: data, method: "POST" }),
+  getStudentHistory: (studentId) => client(`/promotions/student/${studentId}`),
+  getClassroomHistory: (classroomId) => client(`/promotions/classroom/${classroomId}`),
 }
 
 export const AttendanceService = {
   getByClassroomAndDate: (classroomId, date) =>
     client(`/attendances/classroom/${classroomId}?date=${date}`),
-  saveSheet: (records) => client("/attendances", { body: records, method: "POST" }),
+  saveSheet: (classroomId, records, confirmHistoricalEdit = false) =>
+    client(`/attendances?classroomId=${classroomId}&confirmHistoricalEdit=${confirmHistoricalEdit}`, {
+      body: records,
+      method: "POST",
+    }),
   getByStudent: (studentId) => client(`/attendances/student/${studentId}`),
 }
 

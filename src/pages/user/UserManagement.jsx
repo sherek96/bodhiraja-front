@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -19,11 +19,16 @@ import UserForm from "./UserForm";
 import { useSaveFeedback } from "../../context/SaveFeedbackContext";
 
 function UserManagement() {
-  const { confirmSave, showSaveSuccess } = useSaveFeedback();
+  const { confirmSave, showSaveSuccess, showError } = useSaveFeedback();
   // 1. Core Network Lifecycle States
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [totalElements, setTotalElements] = useState(0);
+  const [summary, setSummary] = useState({ total: 0, active: 0, inactive: 0, employees: 0, students: 0, unlinked: 0 });
+  const [query, setQuery] = useState({ sort: "username,asc" });
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
   // 2. Interactive Access Control States
   const [selectedUser, setSelectedUser] = useState(null);
@@ -31,12 +36,14 @@ function UserManagement() {
   const [isFormOpen, setIsFormOpen] = useState(false);
 
   // 3. Service Request: Pull down full credential list from central security gateway
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await UserService.getAll();
-      setUsers(data);
+      const data = await UserService.getPage({ ...query, page, size: rowsPerPage });
+      setUsers(data.content || []);
+      setTotalElements(data.totalElements || 0);
+      setSummary(data.summary || { total: 0, active: 0, inactive: 0, employees: 0, students: 0, unlinked: 0 });
     } catch (err) {
       console.error("Backend security pipeline connection failure:", err);
       setError(
@@ -45,17 +52,48 @@ function UserManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [query, page, rowsPerPage]);
 
   useEffect(() => {
     fetchUsers();
+  }, [fetchUsers]);
+
+  const handleQueryChange = useCallback((nextQuery) => {
+    setQuery((currentQuery) => {
+      const keys = new Set([...Object.keys(currentQuery), ...Object.keys(nextQuery)]);
+      return [...keys].some((key) => (currentQuery[key] || "") !== (nextQuery[key] || "")) ? nextQuery : currentQuery;
+    });
+    setPage(0);
   }, []);
 
   // 4. ACCOUNT DEACTIVATION / LOCKOUT Request: Handled via security endpoints
   const handleAccountDeactivation = async (user) => {
-    const confirmDeactivation = window.confirm(
-      `Are you sure you want to revoke system login access for account "${user.username}"?`
-    );
+    const disabling = user.isActive === true;
+    const linkedProfile = user.employee
+      ? `${user.employee.fullName} (${user.employee.empNo || "employee"})`
+      : user.student
+        ? `${user.student.fullName} (${user.student.admissionNo || "student"})`
+        : "No linked employee or student profile";
+    const assignedRoles = user.roles?.length
+      ? user.roles.map((role) => role.name?.replace("ROLE_", "").replaceAll("_", " ") || "Unknown role").join(", ")
+      : "No roles assigned";
+    const confirmDeactivation = await confirmSave({
+      title: disabling ? "Disable user account" : "Restore user account",
+      severity: disabling ? "warning" : "info",
+      notice: disabling
+        ? "This action immediately revokes system access."
+        : "Access will only be restored when the linked profile is active and role rules allow it.",
+      message: [
+        `Username: ${user.username}`,
+        `Linked profile: ${linkedProfile}`,
+        `Assigned roles: ${assignedRoles}`,
+        `Status change: ${disabling ? "Active → Inactive" : "Inactive → Active"}`,
+        disabling
+          ? "Login effect: This user will no longer be able to sign in until the account is restored."
+          : "Login effect: This user will be able to sign in again using their existing credentials.",
+      ].join("\n"),
+      confirmLabel: disabling ? "Disable access" : "Restore access",
+    });
 
     if (!confirmDeactivation) return;
 
@@ -66,20 +104,21 @@ function UserManagement() {
       // Success sequence: Clear local view cache and trigger data reload pipeline
       setIsDrawerOpen(false); 
       setSelectedUser(null); 
-      await fetchUsers(); 
+      await fetchUsers();
+      showSaveSuccess(disabling ? `Login access disabled for ${user.username}.` : `Login access restored for ${user.username}.`);
     } catch (err) {
       console.error("Account suspension transmission error:", err);
-      alert(`System Security Error: ${err}`);
+      showError(err?.message || String(err) || `Unable to ${disabling ? "disable" : "restore"} this user account.`);
     }
   };
 
   // 5. Dynamic Summary KPI Security Metrics
-  const totalAccounts = users.length;
-  const activeAccounts = users.filter((u) => u.isActive === true).length;
+  const totalAccounts = summary.total;
+  const activeAccounts = summary.active;
   
   // Polymorphic profile classification counts
-  const staffAccountsCount = users.filter((u) => u.employee !== null).length;
-  const studentAccountsCount = users.filter((u) => u.student !== null).length;
+  const staffAccountsCount = summary.employees;
+  const studentAccountsCount = summary.students;
 
   // 6. Navigation Control Passers
   const handleViewProfile = (user) => {
@@ -309,6 +348,12 @@ function UserManagement() {
         {!loading && !error && (
           <UserTable
             users={users}
+            totalElements={totalElements}
+            page={page}
+            rowsPerPage={rowsPerPage}
+            onQueryChange={handleQueryChange}
+            onPageChange={setPage}
+            onRowsPerPageChange={(size) => { setRowsPerPage(size); setPage(0); }}
             onViewClick={handleViewProfile}
           /> 
         )}

@@ -7,9 +7,8 @@ import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
-import FormControlLabel from "@mui/material/FormControlLabel";
 import InputAdornment from "@mui/material/InputAdornment";
-import Switch from "@mui/material/Switch";
+import MenuItem from "@mui/material/MenuItem";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -33,6 +32,14 @@ import {
 } from "../../services/api";
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
+const ATTENDANCE_STATUSES = ["PRESENT", "ABSENT", "LATE", "EXCUSED", "LEAVE"];
+const STATUS_CONFIG = {
+  PRESENT: { label: "Present", color: "success" },
+  ABSENT: { label: "Absent", color: "error" },
+  LATE: { label: "Late", color: "warning" },
+  EXCUSED: { label: "Excused", color: "info" },
+  LEAVE: { label: "Leave", color: "default" },
+};
 
 function AttendanceManagement() {
   const { confirmSave, showSaveSuccess } = useSaveFeedback();
@@ -54,7 +61,7 @@ function AttendanceManagement() {
       setError("");
       try {
         const data = await ClassroomService.getAll();
-        setClassrooms(data || []);
+        setClassrooms((data || []).filter((classroom) => classroom.status === "ACTIVE"));
       } catch (err) {
         console.error("Attendance classroom hydration failed:", err);
         setError(err.message || err || "Unable to load classroom options.");
@@ -90,14 +97,18 @@ function AttendanceManagement() {
 
       const nextAttendanceMap = {};
       (classroomEnrollments || []).forEach((enrollment) => {
+        if (enrollment.status !== "ACTIVE" || enrollment.isActive === false) return;
         const savedRecord = savedByEnrollmentId[enrollment.id];
         nextAttendanceMap[enrollment.id] = {
           id: savedRecord?.id,
-          isPresent: savedRecord ? Boolean(savedRecord.isPresent) : true,
+          status: savedRecord?.status || (savedRecord?.isPresent === false ? "ABSENT" : "PRESENT"),
+          note: savedRecord?.note || "",
         };
       });
 
-      setEnrollments(classroomEnrollments || []);
+      setEnrollments((classroomEnrollments || []).filter(
+        (enrollment) => enrollment.status === "ACTIVE" && enrollment.isActive !== false
+      ));
       setAttendanceMap(nextAttendanceMap);
     } catch (err) {
       console.error("Attendance sheet load failed:", err);
@@ -123,17 +134,19 @@ function AttendanceManagement() {
     ));
   }, [enrollments, searchTerm]);
 
-  const presentCount = enrollments.filter(
-    (enrollment) => attendanceMap[enrollment.id]?.isPresent
+  const presentCount = enrollments.filter((enrollment) =>
+    ["PRESENT", "LATE"].includes(attendanceMap[enrollment.id]?.status || "PRESENT")
   ).length;
-  const absentCount = enrollments.length - presentCount;
+  const absentCount = enrollments.filter((enrollment) =>
+    attendanceMap[enrollment.id]?.status === "ABSENT"
+  ).length;
 
-  const setAttendanceValue = (enrollmentId, isPresent) => {
+  const setAttendanceValue = (enrollmentId, field, value) => {
     setAttendanceMap((current) => ({
       ...current,
       [enrollmentId]: {
         ...current[enrollmentId],
-        isPresent,
+        [field]: value,
       },
     }));
   };
@@ -148,14 +161,25 @@ function AttendanceManagement() {
       setError("No enrolled students are available for this classroom.");
       return;
     }
-    if (!(await confirmSave({ title: "Confirm attendance sheet", message: `Save attendance for ${enrollments.length} student${enrollments.length === 1 ? "" : "s"}?` }))) return;
+    const historicalEdit = attendanceDate < todayIso()
+      && Object.values(attendanceMap).some((record) => Boolean(record.id));
+    if (!(await confirmSave({
+      title: historicalEdit ? "Confirm historical attendance edit" : "Confirm attendance sheet",
+      severity: historicalEdit ? "warning" : "info",
+      notice: historicalEdit
+        ? "This sheet contains previously saved attendance from an older date."
+        : "Review the attendance statuses before saving.",
+      message: `Save attendance for ${enrollments.length} student${enrollments.length === 1 ? "" : "s"}?${historicalEdit ? " This explicitly authorizes changes to older attendance." : ""}`,
+      confirmLabel: historicalEdit ? "Confirm historical edit" : "Save attendance",
+    }))) return;
 
     const payload = enrollments.map((enrollment) => {
-      const attendanceState = attendanceMap[enrollment.id] || { isPresent: true };
+      const attendanceState = attendanceMap[enrollment.id] || { status: "PRESENT", note: "" };
       return {
         ...(attendanceState.id && { id: attendanceState.id }),
         attendanceDate,
-        isPresent: Boolean(attendanceState.isPresent),
+        status: attendanceState.status,
+        note: attendanceState.note?.trim() || null,
         enrollment: { id: enrollment.id },
       };
     });
@@ -164,13 +188,16 @@ function AttendanceManagement() {
     setError("");
     setSuccess("");
     try {
-      const savedSheet = await AttendanceService.saveSheet(payload);
+      const savedSheet = await AttendanceService.saveSheet(
+        selectedClassroom.id, payload, historicalEdit
+      );
       const nextMap = {};
       (savedSheet || []).forEach((record) => {
         if (record.enrollment?.id) {
           nextMap[record.enrollment.id] = {
             id: record.id,
-            isPresent: Boolean(record.isPresent),
+            status: record.status || (record.isPresent === false ? "ABSENT" : "PRESENT"),
+            note: record.note || "",
           };
         }
       });
@@ -244,7 +271,13 @@ function AttendanceManagement() {
             required
             value={attendanceDate}
             onChange={(e) => setAttendanceDate(e.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
+            slotProps={{
+              inputLabel: { shrink: true },
+              htmlInput: {
+                min: selectedClassroom?.academicYear?.startDate,
+                max: [todayIso(), selectedClassroom?.academicYear?.endDate].filter(Boolean).sort()[0],
+              },
+            }}
             sx={{ "& .MuiOutlinedInput-root": { borderRadius: "10px" } }}
           />
 
@@ -368,11 +401,11 @@ function AttendanceManagement() {
                     <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "25%" }}>
                       Admission No
                     </TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "15%" }}>
+                    <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "18%" }}>
                       Status
                     </TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700, color: "text.secondary", width: "15%", pr: 3 }}>
-                      Mark
+                    <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "27%" }}>
+                      Absence reason / note
                     </TableCell>
                   </TableRow>
                 </TableHead>
@@ -380,7 +413,8 @@ function AttendanceManagement() {
                 <TableBody>
                   {filteredEnrollments.length > 0 ? (
                     filteredEnrollments.map((enrollment) => {
-                      const isPresent = attendanceMap[enrollment.id]?.isPresent ?? true;
+                      const attendanceStatus = attendanceMap[enrollment.id]?.status || "PRESENT";
+                      const statusConfig = STATUS_CONFIG[attendanceStatus] || STATUS_CONFIG.PRESENT;
 
                       return (
                         <TableRow key={enrollment.id} hover>
@@ -398,28 +432,28 @@ function AttendanceManagement() {
                             </Typography>
                           </TableCell>
                           <TableCell>
-                            <Chip
-                              label={isPresent ? "Present" : "Absent"}
+                            <TextField
+                              select
                               size="small"
-                              sx={{
-                                borderRadius: "6px",
-                                fontWeight: 700,
-                                bgcolor: isPresent ? "rgba(46, 125, 50, 0.08)" : "rgba(211, 47, 47, 0.08)",
-                                color: isPresent ? "#2e7d32" : "#d32f2f",
-                              }}
-                            />
+                              value={attendanceStatus}
+                              onChange={(event) => setAttendanceValue(enrollment.id, "status", event.target.value)}
+                              sx={{ minWidth: 130 }}
+                            >
+                              {ATTENDANCE_STATUSES.map((status) => (
+                                <MenuItem key={status} value={status}>
+                                  <Chip label={STATUS_CONFIG[status].label} color={STATUS_CONFIG[status].color} size="small" />
+                                </MenuItem>
+                              ))}
+                            </TextField>
                           </TableCell>
-                          <TableCell align="right" sx={{ pr: 2 }}>
-                            <FormControlLabel
-                              label=""
-                              control={
-                                <Switch
-                                  checked={isPresent}
-                                  onChange={(e) => setAttendanceValue(enrollment.id, e.target.checked)}
-                                  color="success"
-                                />
-                              }
-                              sx={{ mr: 0 }}
+                          <TableCell>
+                            <TextField
+                              size="small"
+                              fullWidth
+                              value={attendanceMap[enrollment.id]?.note || ""}
+                              onChange={(event) => setAttendanceValue(enrollment.id, "note", event.target.value)}
+                              placeholder={attendanceStatus === "PRESENT" ? "Optional note" : "Reason or note"}
+                              slotProps={{ htmlInput: { maxLength: 500 } }}
                             />
                           </TableCell>
                         </TableRow>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Alert from "@mui/material/Alert";
 import { useSaveFeedback } from "../../context/SaveFeedbackContext";
 import Autocomplete from "@mui/material/Autocomplete";
@@ -8,7 +8,7 @@ import Card from "@mui/material/Card";
 import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
-import FormControlLabel from "@mui/material/FormControlLabel";
+import MenuItem from "@mui/material/MenuItem";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -29,6 +29,10 @@ function PromotionManagement() {
   const [classrooms, setClassrooms] = useState([]);
   const [sourceClassroom, setSourceClassroom] = useState(null);
   const [destinationClassroom, setDestinationClassroom] = useState(null);
+  const [outcome, setOutcome] = useState("PROMOTED");
+  const [decisionDate, setDecisionDate] = useState(new Date().toISOString().slice(0, 10));
+  const [decisionReason, setDecisionReason] = useState("");
+  const [remarks, setRemarks] = useState("");
   const [enrollments, setEnrollments] = useState([]);
   const [selectedStudentIds, setSelectedStudentIds] = useState([]);
   const [loadingClassrooms, setLoadingClassrooms] = useState(true);
@@ -61,7 +65,8 @@ function PromotionManagement() {
       setError("");
       try {
         const data = await EnrollmentService.getByClassroom(sourceClassroom.id);
-        setEnrollments(data || []);
+        setEnrollments((data || []).filter((enrollment) =>
+          enrollment.isActive !== false && (enrollment.status || "ACTIVE") === "ACTIVE"));
       } catch (err) {
         setError(err.message || err || "Unable to load the source classroom roster.");
       } finally {
@@ -71,7 +76,14 @@ function PromotionManagement() {
     loadRoster();
   }, [sourceClassroom]);
 
-  const destinationOptions = useMemo(() => classrooms.filter((classroom) => classroom.id !== sourceClassroom?.id), [classrooms, sourceClassroom]);
+  const sourceOptions = useMemo(() => classrooms.filter((classroom) =>
+    (classroom.academicYear?.status || (classroom.academicYear?.isCurrent ? "CURRENT" : "")) === "CURRENT"
+    && (classroom.status || "ACTIVE") === "ACTIVE"), [classrooms]);
+  const destinationOptions = useMemo(() => classrooms.filter((classroom) =>
+    classroom.id !== sourceClassroom?.id
+    && (classroom.academicYear?.status || "") === "PLANNED"
+    && (classroom.status || "PLANNED") === "PLANNED"), [classrooms, sourceClassroom]);
+  const requiresDestination = outcome === "PROMOTED" || outcome === "REPEATING";
   const selectedCount = selectedStudentIds.length;
   const destinationIsLater = sourceClassroom && destinationClassroom
     ? new Date(destinationClassroom.academicYear?.startDate) > new Date(sourceClassroom.academicYear?.startDate)
@@ -92,20 +104,31 @@ function PromotionManagement() {
   const toggleAll = (checked) => setSelectedStudentIds(checked ? enrollments.map((enrollment) => enrollment.student?.id).filter(Boolean) : []);
 
   const handlePromote = async () => {
-    if (!sourceClassroom || !destinationClassroom) {
-      setError("Please select both source and destination classrooms.");
+    if (!sourceClassroom || (requiresDestination && !destinationClassroom)) {
+      setError(requiresDestination
+        ? "Please select both source and destination classrooms."
+        : "Please select a source classroom.");
       return;
     }
-    if (!destinationIsLater) {
+    if (requiresDestination && !destinationIsLater) {
       setError("The destination classroom must belong to a later academic year.");
       return;
     }
     if (!selectedStudentIds.length) {
-      setError("Select at least one student to promote.");
+      setError("Select at least one student.");
+      return;
+    }
+    if (!decisionDate || !decisionReason.trim()) {
+      setError("Decision date and reason are required.");
       return;
     }
 
-    const confirmed = await confirmSave({ title: "Confirm student promotion", message: `Promote ${selectedStudentIds.length} selected student${selectedStudentIds.length === 1 ? "" : "s"} from ${sourceClassroom.name} to ${destinationClassroom.name}?` });
+    const outcomeLabel = outcome.replaceAll("_", " ").toLowerCase();
+    const destinationText = requiresDestination ? ` into ${destinationClassroom.name}` : "";
+    const confirmed = await confirmSave({
+      title: "Confirm promotion decisions",
+      message: `Record ${outcomeLabel} for ${selectedStudentIds.length} selected student${selectedStudentIds.length === 1 ? "" : "s"} from ${sourceClassroom.name}${destinationText}?`,
+    });
     if (!confirmed) return;
 
     setPromoting(true);
@@ -114,12 +137,20 @@ function PromotionManagement() {
     try {
       const response = await PromotionService.promoteBatch({
         sourceClassroomId: sourceClassroom.id,
-        destinationClassroomId: destinationClassroom.id,
+        destinationClassroomId: requiresDestination ? destinationClassroom.id : null,
         studentIds: selectedStudentIds,
+        outcome,
+        decisionDate,
+        decisionReason: decisionReason.trim(),
+        remarks: remarks.trim() || null,
       });
-      setSuccess(response || "Roster promotion completed successfully.");
-      showSaveSuccess("Student promotion completed successfully.");
+      const count = Array.isArray(response) ? response.length : selectedStudentIds.length;
+      setSuccess(`${count} promotion decision${count === 1 ? "" : "s"} recorded successfully.`);
+      showSaveSuccess("Promotion decisions recorded successfully.");
       setSelectedStudentIds([]);
+      const data = await EnrollmentService.getByClassroom(sourceClassroom.id);
+      setEnrollments((data || []).filter((enrollment) =>
+        enrollment.isActive !== false && (enrollment.status || "ACTIVE") === "ACTIVE"));
     } catch (err) {
       setError(err.message || err || "Unable to complete roster promotion.");
     } finally {
@@ -132,21 +163,32 @@ function PromotionManagement() {
       <Card elevation={0} sx={{ p: 3, border: "1px solid #edf2f7", borderRadius: "16px", bgcolor: "white" }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
           <TrendingUpOutlinedIcon sx={{ color: "secondary.main" }} />
-          <Box><Typography variant="h6" sx={{ fontWeight: 800 }}>Student Promotion</Typography><Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>Move selected students from one classroom roster into a classroom in a later academic year.</Typography></Box>
+          <Box><Typography variant="h6" sx={{ fontWeight: 800 }}>Promotion Decisions</Typography><Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>Record promoted, repeating, graduated, transferred, dropped-out, or pending outcomes with a permanent academic summary.</Typography></Box>
         </Box>
 
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
-          <Autocomplete options={classrooms} loading={loadingClassrooms} value={sourceClassroom} onChange={(event, value) => { setSourceClassroom(value); setDestinationClassroom(null); }} getOptionLabel={classroomLabel} isOptionEqualToValue={(option, value) => option.id === value.id} renderInput={(params) => <TextField {...params} label="Source Classroom" size="small" required sx={{ "& .MuiOutlinedInput-root": { borderRadius: "10px" } }} />} />
-          <Autocomplete options={destinationOptions} loading={loadingClassrooms} disabled={!sourceClassroom} value={destinationClassroom} onChange={(event, value) => setDestinationClassroom(value)} getOptionLabel={classroomLabel} isOptionEqualToValue={(option, value) => option.id === value.id} renderInput={(params) => <TextField {...params} label="Destination Classroom" size="small" required sx={{ "& .MuiOutlinedInput-root": { borderRadius: "10px" } }} />} />
+          <Autocomplete options={sourceOptions} loading={loadingClassrooms} value={sourceClassroom} onChange={(event, value) => { setSourceClassroom(value); setDestinationClassroom(null); }} getOptionLabel={classroomLabel} isOptionEqualToValue={(option, value) => option.id === value.id} renderInput={(params) => <TextField {...params} label="Source Classroom" size="small" required sx={{ "& .MuiOutlinedInput-root": { borderRadius: "10px" } }} />} />
+          <TextField select label="Outcome" size="small" value={outcome} onChange={(event) => { setOutcome(event.target.value); setDestinationClassroom(null); }} required>
+            <MenuItem value="PROMOTED">Promoted</MenuItem>
+            <MenuItem value="REPEATING">Repeating</MenuItem>
+            <MenuItem value="GRADUATED">Graduated</MenuItem>
+            <MenuItem value="TRANSFERRED">Transferred</MenuItem>
+            <MenuItem value="DROPPED_OUT">Dropped out</MenuItem>
+            <MenuItem value="PENDING_DECISION">Pending decision</MenuItem>
+          </TextField>
+          <Autocomplete options={destinationOptions} loading={loadingClassrooms} disabled={!sourceClassroom || !requiresDestination} value={destinationClassroom} onChange={(event, value) => setDestinationClassroom(value)} getOptionLabel={classroomLabel} isOptionEqualToValue={(option, value) => option.id === value.id} renderInput={(params) => <TextField {...params} label={requiresDestination ? "Destination Classroom" : "Destination not required"} size="small" required={requiresDestination} sx={{ "& .MuiOutlinedInput-root": { borderRadius: "10px" } }} />} />
+          <TextField label="Decision Date" type="date" size="small" value={decisionDate} onChange={(event) => setDecisionDate(event.target.value)} required slotProps={{ htmlInput: { max: new Date().toISOString().slice(0, 10) }, inputLabel: { shrink: true } }} />
+          <TextField label="Decision Reason" size="small" value={decisionReason} onChange={(event) => setDecisionReason(event.target.value)} required inputProps={{ maxLength: 500 }} />
+          <TextField label="Remarks (optional)" size="small" value={remarks} onChange={(event) => setRemarks(event.target.value)} inputProps={{ maxLength: 1000 }} />
         </Box>
 
-        {sourceClassroom && destinationClassroom && !destinationIsLater && <Alert severity="warning" sx={{ mt: 2, borderRadius: "10px" }}>Choose a destination classroom in a later academic year. The backend will reject this promotion otherwise.</Alert>}
+        {requiresDestination && sourceClassroom && destinationClassroom && !destinationIsLater && <Alert severity="warning" sx={{ mt: 2, borderRadius: "10px" }}>Choose a planned destination classroom in a later academic year.</Alert>}
       </Card>
 
       <Card elevation={0} sx={{ p: 4, minHeight: 350, border: "1px solid #edf2f7", borderRadius: "16px", bgcolor: "white" }}>
         <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, flexWrap: "wrap", mb: 3 }}>
           <Box><Typography variant="h6" sx={{ fontWeight: 700 }}>Promotion Roster</Typography><Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500, mt: 0.5 }}>{sourceClassroom ? `${sourceClassroom.name} registered student roster` : "Select a source classroom to load registered students."}</Typography></Box>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}><Chip label={`Selected ${selectedCount}`} size="small" sx={{ borderRadius: "6px", fontWeight: 700, bgcolor: "rgba(242, 153, 74, 0.12)", color: "#b65f14" }} /><Button variant="contained" disableElevation startIcon={!promoting && <TrendingUpOutlinedIcon />} onClick={handlePromote} disabled={promoting || !selectedCount || !destinationClassroom || !destinationIsLater} sx={{ bgcolor: "secondary.main", borderRadius: "10px", textTransform: "none", fontWeight: 700, "&:hover": { bgcolor: "#e08534" } }}>{promoting ? <CircularProgress size={20} sx={{ color: "white" }} /> : "Promote Selected"}</Button></Box>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}><Chip label={`Selected ${selectedCount}`} size="small" sx={{ borderRadius: "6px", fontWeight: 700, bgcolor: "rgba(242, 153, 74, 0.12)", color: "#b65f14" }} /><Button variant="contained" disableElevation startIcon={!promoting && <TrendingUpOutlinedIcon />} onClick={handlePromote} disabled={promoting || !selectedCount || (requiresDestination && (!destinationClassroom || !destinationIsLater)) || !decisionReason.trim()} sx={{ bgcolor: "secondary.main", borderRadius: "10px", textTransform: "none", fontWeight: 700, "&:hover": { bgcolor: "#e08534" } }}>{promoting ? <CircularProgress size={20} sx={{ color: "white" }} /> : "Record Decisions"}</Button></Box>
         </Box>
 
         {error && <Alert severity="error" variant="filled" sx={{ borderRadius: "10px", mb: 3 }}>{error}</Alert>}

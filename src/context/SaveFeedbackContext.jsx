@@ -49,7 +49,7 @@ export function SaveFeedbackProvider({ children }) {
           <Alert severity={confirmation?.severity || "info"} variant="outlined" sx={{ mb: 2 }}>
             {confirmation?.notice || "Review the details before continuing."}
           </Alert>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: "pre-line" }}>
             {confirmation?.message}
           </Typography>
         </DialogContent>

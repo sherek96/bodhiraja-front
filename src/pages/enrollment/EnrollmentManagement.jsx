@@ -49,7 +49,7 @@ function EnrollmentManagement() {
     const studentName = enrollment.student?.fullName || "this student";
     const classroomName = enrollment.classroom?.name || "this classroom";
     const confirmDeletion = window.confirm(
-      `Cancel enrollment for ${studentName} from ${classroomName}?`
+      `Withdraw ${studentName} from ${classroomName}? The enrollment and its academic history will be retained.`
     );
 
     if (!confirmDeletion) return;
