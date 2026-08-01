@@ -53,7 +53,7 @@ function SubjectManagement() {
   // 4. TRANSACTION PIPELINE: Secure Record Eviction
   const handleDeleteSubject = async (subject) => {
     const confirmDeletion = window.confirm(
-      `Are you sure you want to permanently delete "${subject.name} (${subject.code})" from the curriculum master catalog?`
+      `Archive "${subject.name} (${subject.code})"? It will become read-only, while existing allocations, marks, and reports remain available.`
     );
 
     if (!confirmDeletion) return;

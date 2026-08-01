@@ -7,6 +7,7 @@ import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import TextField from "@mui/material/TextField";
 import Alert from "@mui/material/Alert";
+import MenuItem from "@mui/material/MenuItem";
 
 // Premium Modern UI Icons
 import CloseIcon from "@mui/icons-material/Close";
@@ -25,6 +26,7 @@ function SubjectForm({ open, onClose, selectedSubject, onSaveSuccess }) {
   // 1. Form Core Operational States
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
+  const [status, setStatus] = useState("ACTIVE");
   
   // 2. Interface Lifecycle States
   const [formError, setFormError] = useState("");
@@ -38,6 +40,7 @@ function SubjectForm({ open, onClose, selectedSubject, onSaveSuccess }) {
         // Edit Mode: Hydrate inputs with existing database record parameters
         setName(selectedSubject.name || "");
         setCode(selectedSubject.code || "");
+        setStatus(selectedSubject.status || "ACTIVE");
       } else {
         // Create Mode: Establish clean baseline conditions
         resetForm();
@@ -50,6 +53,7 @@ function SubjectForm({ open, onClose, selectedSubject, onSaveSuccess }) {
   const resetForm = () => {
     setName("");
     setCode("");
+    setStatus("ACTIVE");
     setFormError("");
     setFieldErrors({});
     setSubmitting(false);
@@ -76,6 +80,7 @@ function SubjectForm({ open, onClose, selectedSubject, onSaveSuccess }) {
     const payload = {
       name: name.trim(),
       code: code.trim().toUpperCase(), // Normalizes codes to uppercase automatically (e.g., PALI101)
+      status,
       ...(selectedSubject && { id: selectedSubject.id }) 
     };
 
@@ -170,6 +175,19 @@ function SubjectForm({ open, onClose, selectedSubject, onSaveSuccess }) {
               error={Boolean(fieldErrors.name)}
               helperText={fieldErrors.name}
             />
+
+            {selectedSubject && (
+              <TextField
+                select
+                label="Subject Status"
+                size="small"
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+              >
+                <MenuItem value="ACTIVE">Active</MenuItem>
+                <MenuItem value="INACTIVE">Inactive</MenuItem>
+              </TextField>
+            )}
 
             <TextField
               label="Catalog Code"

@@ -22,6 +22,7 @@ function ClassroomForm({ open, onClose, selectedClassroom, activeYear, classroom
   const { confirmSave, showSaveSuccess } = useSaveFeedback();
   // 1. Local UI State Variables
   const [name, setName] = useState("");
+  const [capacity, setCapacity] = useState(40);
   const [selectedTeacher, setSelectedTeacher] = useState(null);
   const [teacherOptions, setTeacherOptions] = useState([]);
   const [isLoadingTeachers, setIsLoadingTeachers] = useState(false);
@@ -36,9 +37,11 @@ function ClassroomForm({ open, onClose, selectedClassroom, activeYear, classroom
     if (open) {
       if (selectedClassroom) {
         setName(selectedClassroom.name || "");
+        setCapacity(selectedClassroom.capacity || 40);
         setSelectedTeacher(selectedClassroom.classTeacher || null);
       } else {
         setName(""); // Fresh clean slate for new entries
+        setCapacity(40);
         setSelectedTeacher(null);
       }
       setError("");
@@ -77,6 +80,7 @@ function ClassroomForm({ open, onClose, selectedClassroom, activeYear, classroom
 
   const validate = () => ({
     ...(!name.trim() && { name: "Classroom name is required." }),
+    ...((!capacity || Number(capacity) < 1 || Number(capacity) > 500) && { capacity: "Capacity must be between 1 and 500." }),
     ...(!selectedTeacher && { teacher: "Class teacher is required." }),
   });
 
@@ -93,6 +97,7 @@ function ClassroomForm({ open, onClose, selectedClassroom, activeYear, classroom
     // Build the payload mapping structure to mirror your Spring Boot model
     const payload = {
       name: name.trim(),
+      capacity: Number(capacity),
       classTeacher: { id: selectedTeacher.id },
     };
 
@@ -179,6 +184,22 @@ function ClassroomForm({ open, onClose, selectedClassroom, activeYear, classroom
             sx={{
               "& .MuiOutlinedInput-root": { borderRadius: "8px" },
             }}
+          />
+
+          <TextField
+            label="Student Capacity"
+            type="number"
+            required
+            size="small"
+            fullWidth
+            disabled={isSubmitting}
+            value={capacity}
+            onChange={(event) => { setCapacity(event.target.value); setFieldErrors((old) => ({ ...old, capacity: "" })); }}
+            onBlur={() => setFieldErrors((old) => ({ ...old, capacity: validate().capacity || "" }))}
+            error={Boolean(fieldErrors.capacity)}
+            helperText={fieldErrors.capacity || "Maximum number of students for this classroom."}
+            slotProps={{ htmlInput: { min: 1, max: 500 } }}
+            sx={{ "& .MuiOutlinedInput-root": { borderRadius: "8px" } }}
           />
 
           <Autocomplete

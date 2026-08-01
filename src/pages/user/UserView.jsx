@@ -59,12 +59,15 @@ function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCred
     text: '#2d3748' 
   };
 
-  const primaryRole = user.roles?.[0]?.name;
-  const currentRole = ROLE_CONFIG[primaryRole] || {
-    label: primaryRole || 'Unassigned Role',
-    bg: 'rgba(0,0,0,0.04)',
-    text: '#4a5568',
-  };
+  const assignedRoles = user.roles || [];
+  const renderRoleChips = () => assignedRoles.length ? assignedRoles.map((role) => {
+    const config = ROLE_CONFIG[role.name] || {
+      label: role.name?.replace('ROLE_', '').replaceAll('_', ' ') || 'Unknown role',
+      bg: 'rgba(0,0,0,0.04)',
+      text: '#4a5568',
+    };
+    return <Chip key={role.id ?? role.name} label={config.label} size="small" sx={{ fontWeight: 700, fontSize: '10px', textTransform: 'uppercase', bgcolor: config.bg, color: config.text }} />;
+  }) : <Typography variant="caption" color="text.secondary">No roles assigned</Typography>;
 
   // Polymorphic Identity Engine: Extract profile specs based on target data map
   let entityName = "System Operator Account";
@@ -165,20 +168,8 @@ function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCred
             {user.username}
           </Typography>
           
-          <Box sx={{ mt: 1, display: 'flex', gap: 1, alignItems: 'center' }}>
-            <span
-              style={{
-                fontSize: '11px',
-                fontWeight: 700,
-                backgroundColor: currentRole.bg,
-                color: currentRole.text,
-                padding: '2px 8px',
-                borderRadius: '4px',
-                textTransform: 'uppercase'
-              }}
-            >
-              {currentRole.label}
-            </span>
+          <Box sx={{ mt: 1, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 0.75, alignItems: 'center' }}>
+            {renderRoleChips()}
           </Box>
           
           <Chip
@@ -203,9 +194,7 @@ function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCred
             </Box>
             <Box>
               <Typography variant="caption" color="text.secondary" display="block">Account Access Authority Scope</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                {primaryRole || 'No access privileges assigned.'}
-              </Typography>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>{renderRoleChips()}</Box>
             </Box>
           </Box>
         </Box>

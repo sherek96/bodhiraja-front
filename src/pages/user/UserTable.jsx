@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -13,6 +13,8 @@ import Tooltip from "@mui/material/Tooltip";
 import TextField from "@mui/material/TextField";
 import InputAdornment from "@mui/material/InputAdornment";
 import TablePagination from "@mui/material/TablePagination";
+import MenuItem from "@mui/material/MenuItem";
+import Button from "@mui/material/Button";
 
 // Premium Modern Icons
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
@@ -34,55 +36,70 @@ const STATUS_CONFIG = {
   false: { label: "Inactive", bg: "rgba(211, 47, 47, 0.08)", text: "#d32f2f" },
 };
 
-function UserTable({ users = [], onViewClick }) {
+const PROFILE_STATUS_OPTIONS = ["ACTIVE", "INACTIVE", "SUSPENDED", "GRADUATED", "DROPPED_OUT", "RETIRED", "RESIGNED", "TERMINATED"];
+
+function UserTable({ users = [], totalElements = 0, page = 0, rowsPerPage = 10, onQueryChange, onPageChange, onRowsPerPageChange, onViewClick }) {
   // Reactive Data Pipeline States
   const [searchQuery, setSearchQuery] = useState("");
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [activeFilter, setActiveFilter] = useState("ALL");
+  const [roleFilter, setRoleFilter] = useState("ALL");
+  const [accountTypeFilter, setAccountTypeFilter] = useState("ALL");
+  const [profileStatusFilter, setProfileStatusFilter] = useState("ALL");
+  const [sortBy, setSortBy] = useState("username");
+  const [sortDirection, setSortDirection] = useState("asc");
 
   // Reset page index back to 0 whenever the administrator filters records
   const handleSearchChange = (event) => {
     setSearchQuery(event.target.value);
-    setPage(0);
   };
 
   const handleChangePage = (event, newPage) => {
-    setPage(newPage);
+    onPageChange(newPage);
   };
 
   const handleChangeRowsPerPage = (event) => {
-    setRowsPerPage(parseInt(event.target.value, 10));
-    setPage(0);
+    onRowsPerPageChange(parseInt(event.target.value, 10));
   };
 
   // ==========================================
   // PIPELINE STAGE A: Polymorphic Data Search
   // ==========================================
-  const filteredUsers = users.filter((user) => {
-    const query = searchQuery.toLowerCase().trim();
-    if (!query) return true;
+  useEffect(() => {
+    const timer = window.setTimeout(() => onQueryChange({
+      search: searchQuery.trim(),
+      active: activeFilter === "ALL" ? "" : activeFilter,
+      role: roleFilter === "ALL" ? "" : roleFilter,
+      accountType: accountTypeFilter === "ALL" ? "" : accountTypeFilter,
+      profileStatus: profileStatusFilter === "ALL" ? "" : profileStatusFilter,
+      sort: `${sortBy},${sortDirection}`,
+    }), 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery, activeFilter, roleFilter, accountTypeFilter, profileStatusFilter, sortBy, sortDirection, onQueryChange]);
 
-    const matchUsername = user.username?.toLowerCase().includes(query);
-    const matchEmpName = user.employee?.fullName?.toLowerCase().includes(query);
-    const matchEmpNo = user.employee?.empNo?.toLowerCase().includes(query);
-    const matchStuName = user.student?.fullName?.toLowerCase().includes(query);
-    const matchStuNo = user.student?.admissionNo?.toLowerCase().includes(query);
+  const updateFilter = (setter) => (event) => {
+    setter(event.target.value);
+  };
 
-    return matchUsername || matchEmpName || matchEmpNo || matchStuName || matchStuNo;
-  });
+  const clearFilters = () => {
+    setSearchQuery("");
+    setActiveFilter("ALL");
+    setRoleFilter("ALL");
+    setAccountTypeFilter("ALL");
+    setProfileStatusFilter("ALL");
+    setSortBy("username");
+    setSortDirection("asc");
+  };
 
   // ==========================================
   // PIPELINE STAGE B: Window Slicing
   // ==========================================
-  const startIndex = page * rowsPerPage;
-  const endIndex = startIndex + rowsPerPage;
-  const paginatedUsers = filteredUsers.slice(startIndex, endIndex);
+  const paginatedUsers = users;
 
   return (
     <Box sx={{ width: "100%", display: "flex", flexDirection: "column", gap: 2 }}>
       
       {/* TOOLBAR LAYER: Administrative Filtering */}
-      <Box sx={{ display: "flex", justifyContent: "flex-start", mb: 1 }}>
+      <Box sx={{ display: "flex", justifyContent: "flex-start", flexWrap: "wrap", gap: 1.25, mb: 1 }}>
         <TextField
           placeholder="Search accounts by user, owner name, or code..."
           variant="outlined"
@@ -108,6 +125,37 @@ function UserTable({ users = [], onViewClick }) {
             },
           }}
         />
+        <TextField select label="Account status" size="small" value={activeFilter} onChange={updateFilter(setActiveFilter)} sx={{ minWidth: 155 }}>
+          <MenuItem value="ALL">All statuses</MenuItem>
+          <MenuItem value="true">Active</MenuItem>
+          <MenuItem value="false">Inactive</MenuItem>
+        </TextField>
+        <TextField select label="Role" size="small" value={roleFilter} onChange={updateFilter(setRoleFilter)} sx={{ minWidth: 155 }}>
+          <MenuItem value="ALL">All roles</MenuItem>
+          {Object.keys(ROLE_CONFIG).map((role) => <MenuItem key={role} value={role}>{ROLE_CONFIG[role].label}</MenuItem>)}
+        </TextField>
+        <TextField select label="Account type" size="small" value={accountTypeFilter} onChange={updateFilter(setAccountTypeFilter)} sx={{ minWidth: 155 }}>
+          <MenuItem value="ALL">All account types</MenuItem>
+          <MenuItem value="EMPLOYEE">Employee</MenuItem>
+          <MenuItem value="STUDENT">Student</MenuItem>
+          <MenuItem value="UNLINKED">Unlinked</MenuItem>
+        </TextField>
+        <TextField select label="Linked profile status" size="small" value={profileStatusFilter} onChange={updateFilter(setProfileStatusFilter)} sx={{ minWidth: 190 }}>
+          <MenuItem value="ALL">All profile statuses</MenuItem>
+          {PROFILE_STATUS_OPTIONS.map((status) => <MenuItem key={status} value={status}>{status.replaceAll("_", " ")}</MenuItem>)}
+        </TextField>
+        <TextField select label="Sort by" size="small" value={sortBy} onChange={updateFilter(setSortBy)} sx={{ minWidth: 155 }}>
+          <MenuItem value="username">Username</MenuItem>
+          <MenuItem value="ownerName">Owner name</MenuItem>
+          <MenuItem value="registryId">Registry ID</MenuItem>
+          <MenuItem value="accountType">Account type</MenuItem>
+          <MenuItem value="createdAt">Created date</MenuItem>
+        </TextField>
+        <TextField select label="Direction" size="small" value={sortDirection} onChange={updateFilter(setSortDirection)} sx={{ minWidth: 125 }}>
+          <MenuItem value="asc">Ascending</MenuItem>
+          <MenuItem value="desc">Descending</MenuItem>
+        </TextField>
+        <Button onClick={clearFilters}>Clear all filters</Button>
       </Box>
 
       {/* DATA GRID LAYER */}
@@ -151,13 +199,7 @@ function UserTable({ users = [], onViewClick }) {
                   text: "#2d3748",
                 };
 
-                // Safely query authorization roles array collection
-                const primaryRole = row.roles?.[0]?.name;
-                const currentRole = ROLE_CONFIG[primaryRole] || {
-                  label: primaryRole || "No Role Assigned",
-                  bg: "rgba(0,0,0,0.04)",
-                  text: "#4a5568",
-                };
+                const assignedRoles = row.roles || [];
 
                 // Domain Separation Router: Compute real identity mapping profile metrics
                 let ownerName = "Orphaned Account";
@@ -191,24 +233,12 @@ function UserTable({ users = [], onViewClick }) {
                         <Typography variant="body2" sx={{ fontWeight: 600, color: "text.primary" }}>
                           {row.username}
                         </Typography>
-                        {primaryRole && (
-                          <Box sx={{ display: "flex" }}>
-                            <span
-                              style={{
-                                fontSize: "10px",
-                                fontWeight: 800,
-                                textTransform: "uppercase",
-                                backgroundColor: currentRole.bg,
-                                color: currentRole.text,
-                                padding: "1px 6px",
-                                borderRadius: "4px",
-                                letterSpacing: "0.2px"
-                              }}
-                            >
-                              {currentRole.label}
-                            </span>
-                          </Box>
-                        )}
+                        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
+                          {assignedRoles.length ? assignedRoles.map((role) => {
+                            const config = ROLE_CONFIG[role.name] || { label: role.name?.replace("ROLE_", "").replaceAll("_", " ") || "Unknown role", bg: "rgba(0,0,0,0.04)", text: "#4a5568" };
+                            return <Chip key={role.id ?? role.name} label={config.label} size="small" sx={{ height: 20, fontSize: "10px", fontWeight: 800, textTransform: "uppercase", bgcolor: config.bg, color: config.text }} />;
+                          }) : <Typography variant="caption" color="text.secondary">No roles assigned</Typography>}
+                        </Box>
                       </Box>
                     </TableCell>
 
@@ -282,7 +312,7 @@ function UserTable({ users = [], onViewClick }) {
       <TablePagination
         rowsPerPageOptions={[5, 10, 25]}
         component="div"
-        count={filteredUsers.length}
+        count={totalElements}
         rowsPerPage={rowsPerPage}
         page={page}
         onPageChange={handleChangePage}

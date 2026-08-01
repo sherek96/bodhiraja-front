@@ -9,16 +9,20 @@ import AddIcon from "@mui/icons-material/Add";
 import RefreshIcon from "@mui/icons-material/Refresh";
 
 // Centralized service gateway connection
-import { ClassroomService, AcademicYearService } from "../../services/api";
+import { ClassroomService, AcademicYearService, StudentService } from "../../services/api";
 
 // Child Layout Components
 import ClassroomTable from "./ClassroomTable";
 import ClassroomForm from "./ClassroomForm";
+import ClassroomRosterDrawer from "./ClassroomRosterDrawer";
+import StudentView from "../student/StudentView";
 import { useAuth } from "../../context/AuthContext";
 import { canManage } from "../../security/accessControl";
+import { useSaveFeedback } from "../../context/SaveFeedbackContext";
 
 function ClassroomManagement() {
   const { user } = useAuth();
+  const { showError } = useSaveFeedback();
   const hasFullAccess = canManage(user?.roles, "Classrooms");
   // 1. Relational Framework & Dataset States
   const [classrooms, setClassrooms] = useState([]);
@@ -29,6 +33,8 @@ function ClassroomManagement() {
   // 2. Interactive Component Overlay States
   const [selectedClassroom, setSelectedClassroom] = useState(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [rosterClassroom, setRosterClassroom] = useState(null);
+  const [studentProfile, setStudentProfile] = useState(null);
 
   // 3. Service Pipeline: Resolve active cycle timeline context before loading rooms
   const loadClassroomWorkspace = async () => {
@@ -62,7 +68,7 @@ function ClassroomManagement() {
   // 4. TRANSACTION PIPELINE: Secure Container Purging
   const handleDeleteClassroom = async (classroom) => {
     const confirmDeletion = window.confirm(
-      `Are you sure you want to permanently delete the classroom container "${classroom.name}"? All nested course maps and attendance logs bound to this tag will cascade.`
+      `Archive the planned classroom "${classroom.name}"? Its record will be retained and no academic history will be deleted.`
     );
 
     if (!confirmDeletion) return;
@@ -178,6 +184,7 @@ function ClassroomManagement() {
         {!loading && !error && (
           <ClassroomTable
             classrooms={classrooms}
+            onViewClick={setRosterClassroom}
             onEditClick={handleEditDispatch}
             onDeleteClick={handleDeleteClassroom}
             canManage={hasFullAccess}
@@ -197,6 +204,21 @@ function ClassroomManagement() {
         classrooms={classrooms}
         onSaveSuccess={loadClassroomWorkspace}
       />
+      <ClassroomRosterDrawer
+        open={Boolean(rosterClassroom)}
+        classroom={rosterClassroom}
+        onClose={() => setRosterClassroom(null)}
+        onStudentClick={async (student) => {
+          try {
+            const profile = await StudentService.getById(student.studentId);
+            setRosterClassroom(null);
+            setStudentProfile(profile);
+          } catch (err) {
+            showError(err?.message || String(err) || "Unable to load the student profile.");
+          }
+        }}
+      />
+      <StudentView open={Boolean(studentProfile)} onClose={() => setStudentProfile(null)} student={studentProfile} canManage={false} />
     </Box>
   );
 }
