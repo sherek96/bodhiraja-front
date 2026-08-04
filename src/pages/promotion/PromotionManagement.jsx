@@ -67,7 +67,7 @@ function PromotionManagement() {
       try {
         const data = await EnrollmentService.getByClassroom(sourceClassroom.id);
         setEnrollments((data || []).filter((enrollment) =>
-          enrollment.isActive !== false && (enrollment.status || "ACTIVE") === "ACTIVE"));
+          enrollment.status === "ACTIVE"));
       } catch (err) {
         setError(err.message || err || "Unable to load the source classroom roster.");
       } finally {
@@ -78,7 +78,7 @@ function PromotionManagement() {
   }, [sourceClassroom]);
 
   const sourceOptions = useMemo(() => classrooms.filter((classroom) =>
-    (classroom.academicYear?.status || (classroom.academicYear?.isCurrent ? "CURRENT" : "")) === "CURRENT"
+    classroom.academicYear?.status === "CURRENT"
     && (classroom.status || "ACTIVE") === "ACTIVE"), [classrooms]);
   const destinationOptions = useMemo(() => classrooms.filter((classroom) =>
     classroom.id !== sourceClassroom?.id
@@ -151,7 +151,7 @@ function PromotionManagement() {
       setSelectedStudentIds([]);
       const data = await EnrollmentService.getByClassroom(sourceClassroom.id);
       setEnrollments((data || []).filter((enrollment) =>
-        enrollment.isActive !== false && (enrollment.status || "ACTIVE") === "ACTIVE"));
+        enrollment.status === "ACTIVE"));
     } catch (err) {
       setError(err.message || err || "Unable to complete roster promotion.");
     } finally {
@@ -198,7 +198,7 @@ function PromotionManagement() {
 
         {loadingRoster ? <Box sx={{ py: 8, display: "grid", placeItems: "center", gap: 2 }}><CircularProgress color="secondary" /><Typography variant="body2" color="text.secondary">Loading source roster...</Typography></Box> : (
           <TableContainer sx={{ border: "1px solid #edf2f7", borderRadius: "12px" }}><Table sx={{ minWidth: 650 }} aria-label="student promotion roster"><TableHead sx={{ bgcolor: "#f8fafc" }}><TableRow><TableCell padding="checkbox"><Checkbox checked={enrollments.length > 0 && selectedCount === enrollments.length} indeterminate={selectedCount > 0 && selectedCount < enrollments.length} onChange={(event) => toggleAll(event.target.checked)} /></TableCell><TableCell sx={{ fontWeight: 700, color: "text.secondary" }}>Student</TableCell><TableCell sx={{ fontWeight: 700, color: "text.secondary" }}>Admission No</TableCell><TableCell align="right" sx={{ fontWeight: 700, color: "text.secondary", pr: 3 }}>Current Status</TableCell></TableRow></TableHead><TableBody>
-            {enrollments.length ? enrollments.map((enrollment) => { const isActive = enrollment.isActive !== false; return <TableRow key={enrollment.id} hover selected={selectedStudentIds.includes(enrollment.student?.id)} onClick={() => enrollment.student?.id && toggleStudent(enrollment.student.id)} sx={{ cursor: "pointer" }}><TableCell padding="checkbox"><Checkbox checked={selectedStudentIds.includes(enrollment.student?.id)} /></TableCell><TableCell><Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}><SchoolOutlinedIcon sx={{ color: "secondary.main", fontSize: 20 }} /><Typography variant="body2" sx={{ fontWeight: 600 }}>{getStudentDisplayName(enrollment.student)}</Typography></Box></TableCell><TableCell><Typography variant="body2" sx={{ fontFamily: "monospace", fontWeight: 600, color: "text.secondary" }}>{enrollment.student?.admissionNo || "N/A"}</Typography></TableCell><TableCell align="right" sx={{ pr: 3 }}><Chip label={isActive ? "Active" : "Inactive"} size="small" sx={{ borderRadius: "6px", fontWeight: 700, bgcolor: isActive ? "rgba(46, 125, 50, 0.08)" : "rgba(113, 128, 150, 0.12)", color: isActive ? "#2e7d32" : "#4a5568" }} /></TableCell></TableRow>; }) : <TableRow><TableCell colSpan={4} align="center" sx={{ py: 8 }}><MeetingRoomOutlinedIcon sx={{ color: "text.disabled", mb: 1 }} /><Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>No registered students are available in this classroom.</Typography></TableCell></TableRow>}
+            {enrollments.length ? enrollments.map((enrollment) => <TableRow key={enrollment.id} hover selected={selectedStudentIds.includes(enrollment.student?.id)} onClick={() => enrollment.student?.id && toggleStudent(enrollment.student.id)} sx={{ cursor: "pointer" }}><TableCell padding="checkbox"><Checkbox checked={selectedStudentIds.includes(enrollment.student?.id)} /></TableCell><TableCell><Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}><SchoolOutlinedIcon sx={{ color: "secondary.main", fontSize: 20 }} /><Typography variant="body2" sx={{ fontWeight: 600 }}>{getStudentDisplayName(enrollment.student)}</Typography></Box></TableCell><TableCell><Typography variant="body2" sx={{ fontFamily: "monospace", fontWeight: 600, color: "text.secondary" }}>{enrollment.student?.admissionNo || "N/A"}</Typography></TableCell><TableCell align="right" sx={{ pr: 3 }}><Chip label="Active" size="small" sx={{ borderRadius: "6px", fontWeight: 700, bgcolor: "rgba(46, 125, 50, 0.08)", color: "#2e7d32" }} /></TableCell></TableRow>) : <TableRow><TableCell colSpan={4} align="center" sx={{ py: 8 }}><MeetingRoomOutlinedIcon sx={{ color: "text.disabled", mb: 1 }} /><Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>No registered students are available in this classroom.</Typography></TableCell></TableRow>}
           </TableBody></Table></TableContainer>
         )}
       </Card>

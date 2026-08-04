@@ -63,7 +63,7 @@ function GuardianManagement() {
     } catch (err) {
       console.error("Backend connection failure:", err);
       setError(
-        err || "Failed to establish connection to Spring Boot server.",
+        err || "Unable to load guardians.",
       );
     } finally {
       setLoading(false);
@@ -134,11 +134,10 @@ function GuardianManagement() {
       {/* Top Controls Bar */}
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
         <Button variant="outlined" startIcon={<AssessmentOutlinedIcon />} onClick={() => setReportsOpen(true)} sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}>Reports</Button>
-        <Button
+        {hasFullAccess && <Button
           variant="contained"
           disableElevation
           startIcon={<AddIcon />}
-          disabled={!hasFullAccess}
           onClick={() => {
             setSelectedGuardian(null);
             setIsFormOpen(true);
@@ -156,7 +155,7 @@ function GuardianManagement() {
           }}
         >
           Add Guardian
-        </Button>
+        </Button>}
       </Box>
 
       {/* KPI Monitor Matrix */}
@@ -180,7 +179,7 @@ function GuardianManagement() {
                   letterSpacing: "0.5px",
                 }}
               >
-                Total Registered Guardians
+                Total Guardians
               </Typography>
               <Typography
                 variant="h3"
@@ -215,7 +214,7 @@ function GuardianManagement() {
                   letterSpacing: "0.5px",
                 }}
               >
-                Active Status Profiles
+                Active Guardians
               </Typography>
               <Typography
                 variant="h3"
@@ -250,7 +249,7 @@ function GuardianManagement() {
                   letterSpacing: "0.5px",
                 }}
               >
-                Parent / Other Relationships
+                Parents / Other
               </Typography>
               <Typography
                 variant="h3"
@@ -279,7 +278,7 @@ function GuardianManagement() {
         }}
       >
         <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
-          Guardian Registry Records
+          Guardian Registry
         </Typography>
 
         {loading && !hasLoaded && (
@@ -299,7 +298,7 @@ function GuardianManagement() {
               color="text.secondary"
               sx={{ fontWeight: 500 }}
             >
-              Fetching real-time dataset from secure API...
+              Loading guardians...
             </Typography>
           </Box>
         )}
@@ -311,7 +310,7 @@ function GuardianManagement() {
               variant="filled"
               sx={{ borderRadius: "10px" }}
             >
-              {error} — Verify Spring Boot status and CORS rules.
+              {error}
             </Alert>
           </Box>
         )}

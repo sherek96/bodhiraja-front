@@ -15,9 +15,11 @@ import SubjectTable from "./SubjectTable";
 import SubjectForm from "./SubjectForm";
 import { useAuth } from "../../context/AuthContext";
 import { canManage } from "../../security/accessControl";
+import { useSaveFeedback } from "../../context/SaveFeedbackContext";
 
 function SubjectManagement() {
   const { user } = useAuth();
+  const { confirmSave, showSaveSuccess, showError } = useSaveFeedback();
   const hasFullAccess = canManage(user?.roles, "Subjects");
   // 1. Core Network Lifecycle States
   const [subjects, setSubjects] = useState([]);
@@ -38,7 +40,7 @@ function SubjectManagement() {
     } catch (err) {
       console.error("Backend curriculum repository connection failure:", err);
       setError(
-        err || "Failed to establish a secure connection to the Spring Boot curriculum provider."
+        err || "Unable to load subjects."
       );
     } finally {
       setLoading(false);
@@ -51,9 +53,7 @@ function SubjectManagement() {
 
   // 4. TRANSACTION PIPELINE: Secure Record Eviction
   const handleDeleteSubject = async (subject) => {
-    const confirmDeletion = window.confirm(
-      `Archive "${subject.name} (${subject.code})"? It will become read-only, while existing allocations, marks, and reports remain available.`
-    );
+    const confirmDeletion = await confirmSave({ title: "Archive subject", message: `Archive “${subject.name} (${subject.code})”?`, severity: "warning", notice: "Existing allocations, marks, and reports will remain available.", confirmLabel: "Archive" });
 
     if (!confirmDeletion) return;
 
@@ -64,9 +64,10 @@ function SubjectManagement() {
       // Post-eviction sequence: Clear state selection caches and refresh the active data pipeline
       setSelectedSubject(null);
       await fetchSubjects();
+      showSaveSuccess(`${subject.name} was archived.`);
     } catch (err) {
       console.error("Curriculum eviction transmission error:", err);
-      alert(`System Repository Error: ${err}`);
+      showError(err?.message || String(err) || "Unable to archive the subject.");
     }
   };
 
@@ -81,11 +82,10 @@ function SubjectManagement() {
       
       {/* TOP CONTROLS BAR */}
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
-        <Button
+        {hasFullAccess && <Button
           variant="contained"
           disableElevation
           startIcon={<AddIcon />}
-          disabled={!hasFullAccess}
           onClick={() => {
             setSelectedSubject(null); // Explicit reset back to null coordinates for write-only "Create" mode
             setIsFormOpen(true);
@@ -103,7 +103,7 @@ function SubjectManagement() {
           }}
         >
           Add Subject
-        </Button>
+        </Button>}
       </Box>
 
       {/* MAIN REGISTRY WORKPLACE CARD */}
@@ -118,7 +118,7 @@ function SubjectManagement() {
         }}
       >
         <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
-          Curriculum Master Registry Catalog
+          Subjects
         </Typography>
 
         {loading && (
@@ -138,7 +138,7 @@ function SubjectManagement() {
               color="text.secondary"
               sx={{ fontWeight: 500 }}
             >
-              Streaming curriculum partitions from master data core...
+              Loading subjects...
             </Typography>
           </Box>
         )}
@@ -150,7 +150,7 @@ function SubjectManagement() {
               variant="filled"
               sx={{ borderRadius: "10px" }}
             >
-              {error} — Verify Authorization headers, unique field configurations, or Spring Boot service logs.
+              {error}
             </Alert>
           </Box>
         )}

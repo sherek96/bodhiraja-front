@@ -90,11 +90,11 @@ function AcademicYearManagement() {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
-        <Button variant="contained" startIcon={<AddIcon />} disabled={!hasFullAccess} onClick={() => { setSelected(null); setFormOpen(true); }} sx={{ textTransform: "none" }}>Add Academic Year</Button>
+        {hasFullAccess && <Button variant="contained" startIcon={<AddIcon />} onClick={() => { setSelected(null); setFormOpen(true); }} sx={{ textTransform: "none" }}>Add Academic Year</Button>}
       </Box>
       <Card elevation={0} sx={{ p: 4, minHeight: 350, border: "1px solid #edf2f7", borderRadius: 4 }}>
         <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>Academic Year Lifecycle</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>Plan, activate, close, archive, and prepare the next academic year from one registry.</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>Plan, activate, close, and archive academic years.</Typography>
         {loading && <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}><CircularProgress /></Box>}
         {error && <Alert severity="error">{error}</Alert>}
         {!loading && !error && <AcademicYearTable timelines={timelines} canEdit={hasFullAccess}

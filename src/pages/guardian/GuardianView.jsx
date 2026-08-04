@@ -24,8 +24,8 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 const drawerWidth = 440;
 
 const STATUS_CONFIG = {
-  ACTIVE: { label: 'Active Profile', bg: 'rgba(46, 125, 50, 0.08)', text: '#2e7d32' },
-  INACTIVE: { label: 'Inactive Profile', bg: 'rgba(113, 128, 150, 0.12)', text: '#4a5568' }
+  ACTIVE: { label: 'Active', bg: 'rgba(46, 125, 50, 0.08)', text: '#2e7d32' },
+  INACTIVE: { label: 'Inactive', bg: 'rgba(113, 128, 150, 0.12)', text: '#4a5568' }
 };
 
 function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, onStudentClick, canManage = true }) {
@@ -69,7 +69,7 @@ function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, onS
       {/* HEADER BAR */}
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 3, py: 2, borderBottom: '1px solid #edf2f7' }}>
         <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'primary.main' }}>
-          Guardian Master Card
+          Guardian Details
         </Typography>
         <IconButton onClick={onClose} size="small" sx={{ color: 'text.secondary' }}>
           <CloseIcon fontSize="small" />
@@ -91,10 +91,6 @@ function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, onS
           <Typography variant="h6" sx={{ fontWeight: 800, color: 'primary.main', lineHeight: 1.2, textTransform: 'capitalize' }}>
             {guardian.title ? `${guardian.title}. ` : ''}{guardian.fullName}
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500, mt: 0.5 }}>
-            Registered Family Guardian
-          </Typography>
-          
           <Chip
             label={currentStatus.label}
             size="small"
@@ -107,23 +103,23 @@ function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, onS
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
             <BadgeOutlinedIcon color="primary" sx={{ fontSize: 20 }} />
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-              Legal Credentials
+              Personal Details
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pl: 4 }}>
             <Box>
               <Typography variant="caption" color="text.secondary" display="block">National ID Card (NIC)</Typography>
               <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: 'monospace' }}>
-                {guardian.nic || 'Not Logged'}
+                {guardian.nic || 'Not provided'}
               </Typography>
             </Box>
             <Box>
               <Typography variant="caption" color="text.secondary" display="block">Date of Birth</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>{guardian.dob || 'Not Logged'}</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>{guardian.dob || 'Not provided'}</Typography>
             </Box>
             <Box>
               <Typography variant="caption" color="text.secondary" display="block">Gender</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>{guardian.gender || 'Not Logged'}</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>{guardian.gender || 'Not provided'}</Typography>
             </Box>
           </Box>
         </Box>
@@ -135,28 +131,28 @@ function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, onS
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
             <PhoneOutlinedIcon color="primary" sx={{ fontSize: 20 }} />
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-              Verified Communication Lines
+              Contact Details
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pl: 4 }}>
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">Primary Contact Mobile</Typography>
+              <Typography variant="caption" color="text.secondary" display="block">Mobile</Typography>
               <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: 'monospace' }}>
                 {guardian.phonePrimary}
               </Typography>
             </Box>
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">WhatsApp Number</Typography>
+              <Typography variant="caption" color="text.secondary" display="block">WhatsApp</Typography>
               <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: 'monospace' }}>
-                {guardian.whatsappNumber || 'None Registered'}
+                {guardian.whatsappNumber || 'Not provided'}
               </Typography>
             </Box>
-            <Box><Typography variant="caption" color="text.secondary" display="block">Email Address</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{guardian.email || 'None Registered'}</Typography></Box>
+            <Box><Typography variant="caption" color="text.secondary" display="block">Email</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{guardian.email || 'Not provided'}</Typography></Box>
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
                 <LocationOnOutlinedIcon sx={{ fontSize: 16, color: 'text.secondary', mt: 0.3 }} />
                 <Box>
-                  <Typography variant="caption" color="text.secondary" display="block">Residential Mail Location</Typography>
+                  <Typography variant="caption" color="text.secondary" display="block">Address</Typography>
                   <Typography variant="body2" sx={{ fontWeight: 500, lineHeight: 1.4 }}>
                     {guardian.address}
                   </Typography>
@@ -197,12 +193,11 @@ function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, onS
           display: 'flex', gap: 2, boxShadow: '0px -4px 12px rgba(0,0,0,0.02)'
         }}
       >
-        <Button
+        {canManage && guardian.status !== 'INACTIVE' && <Button
           variant="outlined"
           color="error"
           fullWidth
           startIcon={<BlockIcon />}
-          disabled={guardian.status === 'INACTIVE' || !canManage}
           onClick={() => onDeleteClick(guardian)}
           sx={{
             borderRadius: '10px', textTransform: 'none', fontWeight: 600, py: 1.2,
@@ -211,14 +206,13 @@ function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, onS
           }}
         >
           {guardian.status === 'INACTIVE' ? 'Deactivated' : 'Deactivate'}
-        </Button>
+        </Button>}
 
-        <Button
+        {canManage && <Button
           variant="contained"
           color="primary"
           fullWidth
           startIcon={<EditOutlinedIcon />}
-          disabled={!canManage}
           onClick={() => onEditClick(guardian)}
           sx={{
             bgcolor: 'primary.main', color: 'white', borderRadius: '10px',
@@ -227,7 +221,7 @@ function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, onS
           }}
         >
           Edit Profile
-        </Button>
+        </Button>}
       </Box>
     </Drawer>
   );

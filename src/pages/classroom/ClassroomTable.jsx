@@ -66,7 +66,7 @@ function ClassroomTable({ classrooms, onViewClick, onEditClick, onDeleteClick, c
           <TableHead sx={{ bgcolor: "#f8fafc" }}>
             <TableRow>
               <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "15%" }}>
-                Tracking ID
+                ID
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "40%" }}>
                 Classroom Designation Name
@@ -139,11 +139,10 @@ function ClassroomTable({ classrooms, onViewClick, onEditClick, onDeleteClick, c
                           <VisibilityOutlinedIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title="Modify Classroom Configuration" arrow>
+                      {canManage && classroom.status === "PLANNED" && <><Tooltip title="Edit Classroom" arrow>
                         <span>
                         <IconButton
                           size="small"
-                          disabled={!canManage || classroom.status !== "PLANNED"}
                           onClick={() => onEditClick(classroom)}
                           sx={{ color: "text.secondary", "&:hover": { color: "primary.main" } }}
                         >
@@ -156,14 +155,13 @@ function ClassroomTable({ classrooms, onViewClick, onEditClick, onDeleteClick, c
                         <span>
                         <IconButton
                           size="small"
-                          disabled={!canManage || classroom.status !== "PLANNED"}
                           onClick={() => onDeleteClick(classroom)}
                           sx={{ color: "text.secondary", "&:hover": { color: "error.main" } }}
                         >
                           <DeleteOutlinedIcon fontSize="small" />
                         </IconButton>
                         </span>
-                      </Tooltip>
+                      </Tooltip></>}
                     </Box>
                   </TableCell>
                 </TableRow>

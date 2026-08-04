@@ -24,8 +24,10 @@ import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
 
 import { ClassroomService, EnrollmentService, ReportCardService } from "../../services/api";
+import { getStudentDisplayName } from "../../utils/studentNames";
+import { formatDecimal } from "../../utils/formatters";
 
-const formatNumber = (value) => (value === null || value === undefined ? "—" : Number(value).toFixed(2));
+const formatNumber = (value) => formatDecimal(value);
 
 function ReportCardManagement() {
   const [classrooms, setClassrooms] = useState([]);
@@ -42,9 +44,11 @@ function ReportCardManagement() {
   useEffect(() => {
     const loadClassrooms = async () => {
       try {
-        setClassrooms((await ClassroomService.getAll()) || []);
+        const assignedClassrooms = (await ClassroomService.getClassTeacherAssignments()) || [];
+        setClassrooms(assignedClassrooms.filter((classroom) => (classroom.status || "ACTIVE") === "ACTIVE"
+          && classroom.academicYear?.status === "CURRENT"));
       } catch (err) {
-        setError(err.message || err || "Unable to load classrooms.");
+        setError(err.message || err || "Unable to load current-year classrooms.");
       } finally {
         setLoadingClassrooms(false);
       }
@@ -78,8 +82,8 @@ function ReportCardManagement() {
 
   const selectedStudentLabel = useMemo(() => {
     if (!selectedEnrollment?.student) return "";
-    const { fullName, admissionNo } = selectedEnrollment.student;
-    return `${fullName || "Unnamed Student"}${admissionNo ? ` (${admissionNo})` : ""}`;
+    const { admissionNo } = selectedEnrollment.student;
+    return `${getStudentDisplayName(selectedEnrollment.student)}${admissionNo ? ` (${admissionNo})` : ""}`;
   }, [selectedEnrollment]);
 
   const generateReportCard = async () => {
@@ -155,7 +159,7 @@ function ReportCardManagement() {
             onChange={(event, value) => { setSelectedEnrollment(value); setReportCard(null); }}
             getOptionLabel={(option) => {
               const student = option?.student;
-              return `${student?.fullName || "Unnamed Student"}${student?.admissionNo ? ` (${student.admissionNo})` : ""}`;
+              return `${getStudentDisplayName(student)}${student?.admissionNo ? ` (${student.admissionNo})` : ""}`;
             }}
             isOptionEqualToValue={(option, value) => option.id === value.id}
             renderInput={(params) => <TextField {...params} label="Student" size="small" required sx={{ "& .MuiOutlinedInput-root": { borderRadius: "10px" } }} />}

@@ -234,13 +234,13 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
     >
       <DialogTitle sx={{ fontWeight: 800, color: "primary.main", pb: 1 }}>
         {isEditMode
-          ? `Modify Academic Profile: ${student?.fullName}`
+          ? `Edit Student: ${student?.fullName}`
           : "Register and Enroll Student"}
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontWeight: 400 }}>
-          {isEditMode
-            ? "Update relational attributes, monastic parameters, and status flags."
-            : "Create the permanent profile and initial current-year classroom enrollment in one transaction."}
-        </Typography>
+        {isEditMode && (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontWeight: 400 }}>
+            Update student details.
+          </Typography>
+        )}
       </DialogTitle>
 
       <Box component="form" onSubmit={handleSubmit} onBlur={handleBlur} noValidate>
@@ -256,7 +256,7 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
             <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", py: 6, gap: 2 }}>
               <CircularProgress color="secondary" size={32} />
               <Typography variant="body2" color="text.secondary">
-                Assembling system dependency indices...
+                Loading form...
               </Typography>
             </Box>
           ) : (
@@ -285,7 +285,7 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
               {isEditMode && (
                 <Grid size={{ xs: 12 }}>
                   <TextField
-                    label="Institutional Registration ID (Read Only)"
+                    label="Admission Number"
                     fullWidth
                     variant="filled"
                     value={formData.admissionNo || ""}
@@ -307,7 +307,7 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
                   renderInput={(params) => (
                     <TextField
                       {...params}
-                      label="Assigned Guardian Lookup"
+                      label="Assigned Guardian"
                       placeholder="Type name or National ID (NIC) to narrow filter..."
                       required
                       error={Boolean(errors.guardian)}
@@ -336,7 +336,7 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
               <Grid size={{ xs: 12, sm: 8 }}>
                 <TextField
                   name="fullName"
-                  label="Full Registered Name"
+                  label="Full Name"
                   fullWidth
                   required
                   value={formData.fullName}
@@ -365,7 +365,7 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
               {/* 4. Student Track Selection Matrix */}
               <Grid size={{ xs: 12 }}>
                 <FormControl component="fieldset">
-                  <FormLabel sx={{ fontWeight: 600, fontSize: "14px", mb: 0.5 }}>Student Classification Track</FormLabel>
+                  <FormLabel sx={{ fontWeight: 600, fontSize: "14px", mb: 0.5 }}>Student Classification</FormLabel>
                   <RadioGroup
                     row
                     name="studentType"
@@ -388,7 +388,7 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <TextField
                     name="dateOfOrdination"
-                    label="Official Date of Ordination (Upasampada/Pabbajja)"
+                    label="Ordination Date"
                     type="date"
                     fullWidth
                     required={formData.studentType === "MONK"}
@@ -412,7 +412,7 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   name="joinDate"
-                  label="Institutional Admission Date"
+                  label="Admission Date"
                   type="date"
                   fullWidth
                   required
@@ -433,9 +433,6 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
                 <Grid size={{ xs: 12 }}>
                   <Box sx={{ p: 2.5, border: "1px solid #dce7f8", borderRadius: "14px", bgcolor: "#f8fbff" }}>
                     <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>Initial Classroom Enrollment</Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                      The student profile and enrollment will be saved together. If either fails, neither record will be created.
-                    </Typography>
                     {admissionContextError && <Alert severity="warning" sx={{ mb: 2 }}>{admissionContextError}</Alert>}
                     {admissionContext && <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2, flexWrap: "wrap" }}>
                       <Chip label={`Current year: ${admissionContext.academicYearName}`} color="success" size="small" />
@@ -455,7 +452,7 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
                         error={Boolean(errors.classroom)}
                         helperText={errors.classroom || (admissionContext && !admissionContext.classrooms?.length
                           ? "No active classrooms exist in the current academic year."
-                          : "Only classrooms with available capacity are shown.")} />}
+                          : undefined)} />}
                     />
                     {selectedClassroom && <Box sx={{ display: "flex", gap: 1, mt: 1.5, flexWrap: "wrap" }}>
                       <Chip size="small" label={`Capacity ${selectedClassroom.capacity}`} />

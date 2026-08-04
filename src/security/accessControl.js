@@ -3,26 +3,29 @@ export const ACCESS = Object.freeze({ NONE: "none", VIEW: "view", OWN: "own", AS
 const permissions = {
   Dashboard: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "full", LIBRARIAN: "full", STUDENT: "full" },
   Users: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full" },
-  Employees: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "view", LIBRARIAN: "view" },
-  Students: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "assigned", LIBRARIAN: "view", STUDENT: "own" },
-  Guardians: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "assigned", STUDENT: "own" },
-  "Academic Years": { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "view", STUDENT: "view" },
-  Classrooms: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "assigned", STUDENT: "own" },
+  Employees: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "view", LIBRARIAN: "view" },
+  Students: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "assigned", LIBRARIAN: "view" },
+  Guardians: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full" },
+  "Academic Years": { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full" },
+  Classrooms: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "assigned" },
   "Classroom Subjects": { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full" },
-  Subjects: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "view", STUDENT: "own" },
-  Enrollments: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "assigned", STUDENT: "own" },
-  Attendance: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "assigned", STUDENT: "own" },
-  "Exam Marks": { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "assigned", STUDENT: "own" },
+  Subjects: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "view" },
+  Enrollments: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full" },
+  Attendance: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "assigned" },
+  "Exam Marks": { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "assigned" },
   "Report Cards": { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "assigned", STUDENT: "own" },
   Promotions: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full" },
   Finance: { ADMIN: "full", PRINCIPAL: "full" },
-  Library: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "view", LIBRARIAN: "full", STUDENT: "own" },
+  Library: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "view", LIBRARIAN: "full", STUDENT: "view" },
   Events: { ADMIN: "full", PRINCIPAL: "full", VICEPRINCIPAL: "full", TEACHER: "view", LIBRARIAN: "view", STUDENT: "view" },
 };
 
-const roleKey = (role) => String(
+export const roleKey = (role) => String(
   typeof role === "string" ? role : role?.authority || role?.name || "",
 ).replace(/^ROLE_/, "").toUpperCase();
+
+export const getRoleNames = (roles = []) => roles.map(roleKey).filter(Boolean);
+export const hasRole = (roles, role) => getRoleNames(roles).includes(roleKey(role));
 
 export function getAccess(roles = [], module) {
   const modulePermissions = permissions[module] || {};

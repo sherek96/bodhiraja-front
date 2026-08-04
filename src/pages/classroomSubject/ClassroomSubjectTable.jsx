@@ -171,7 +171,7 @@ function ClassroomSubjectTable({ allocations = [], onEditClick, onDeleteClick })
           <TableHead sx={{ bgcolor: "#f8fafc" }}>
             <TableRow>
               <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "12%" }}>
-                Track ID
+                ID
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "25%" }}>
                 Classroom

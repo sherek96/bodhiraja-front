@@ -182,6 +182,8 @@ export const SubjectService = {
 
 export const ClassroomService = {
   getAll: () => client("/classrooms"),
+  getClassTeacherAssignments: () => client("/classrooms/assigned/class-teacher"),
+  getSubjectTeacherAssignments: () => client("/classrooms/assigned/subject-teacher"),
   create: (data) => client("/classrooms", {body: data, method: "POST"}),
   getById: (id) => client(`/classrooms/${id}`),
   getRoster: (id) => client(`/classrooms/${id}/roster`),

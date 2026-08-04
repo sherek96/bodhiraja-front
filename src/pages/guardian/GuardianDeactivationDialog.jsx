@@ -37,7 +37,7 @@ export default function GuardianDeactivationDialog({ guardian, affectedStudents 
           {relationships.map((item) => <MenuItem key={item} value={item}>{item.replaceAll("_", " ")}</MenuItem>)}
         </TextField>
       </>}
-      <Typography variant="body2" color="text.secondary">The guardian profile will become inactive. Reassignment and deactivation are saved as one transaction.</Typography>
+      <Typography variant="body2" color="text.secondary">This guardian will become inactive. Select a replacement when required.</Typography>
     </DialogContent>
     <DialogActions sx={{ px: 3, pb: 2.5 }}><Button onClick={onClose} disabled={saving}>Cancel</Button><Button color="error" variant="contained" disabled={saving || (needsReassignment && (!replacement || !relationship))} onClick={() => onConfirm(needsReassignment ? { replacementGuardianId: replacement.id, replacementRelationship: relationship } : {})}>{saving ? "Deactivating…" : "Deactivate guardian"}</Button></DialogActions>
   </Dialog>;

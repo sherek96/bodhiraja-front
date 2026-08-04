@@ -9,12 +9,9 @@ import Divider from "@mui/material/Divider";
 import CircularProgress from "@mui/material/CircularProgress";
 import Autocomplete from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
-import Switch from "@mui/material/Switch";
 
 import CloseIcon from "@mui/icons-material/Close";
 import HowToRegOutlinedIcon from "@mui/icons-material/HowToRegOutlined";
-
-const todayIso = () => new Date().toISOString().slice(0, 10);
 
 import {
   ClassroomService,
@@ -24,6 +21,7 @@ import {
 import FormValidationSummary from "../../components/FormValidationSummary";
 import { useSaveFeedback } from "../../context/SaveFeedbackContext";
 import { getStudentDisplayName } from "../../utils/studentNames";
+import { todayIso } from "../../utils/formatters";
 
 function EnrollmentForm({ open, onClose, selectedEnrollment, onSaveSuccess }) {
   const { confirmSave, showSaveSuccess } = useSaveFeedback();
@@ -32,7 +30,6 @@ function EnrollmentForm({ open, onClose, selectedEnrollment, onSaveSuccess }) {
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [selectedClassroom, setSelectedClassroom] = useState(null);
   const [enrollmentDate, setEnrollmentDate] = useState(todayIso());
-  const [isActive, setIsActive] = useState(true);
   const [loadingOptions, setLoadingOptions] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
@@ -47,12 +44,10 @@ function EnrollmentForm({ open, onClose, selectedEnrollment, onSaveSuccess }) {
       setSelectedStudent(selectedEnrollment.student || null);
       setSelectedClassroom(selectedEnrollment.classroom || null);
       setEnrollmentDate(selectedEnrollment.enrollmentDate || todayIso());
-      setIsActive(selectedEnrollment.isActive !== false);
     } else {
       setSelectedStudent(null);
       setSelectedClassroom(null);
       setEnrollmentDate(todayIso());
-      setIsActive(true);
     }
     setError("");
     setFieldErrors({});
@@ -113,7 +108,6 @@ function EnrollmentForm({ open, onClose, selectedEnrollment, onSaveSuccess }) {
       student: { id: selectedStudent.id },
       classroom: { id: selectedClassroom.id },
       enrollmentDate,
-      isActive,
     };
 
     if (isEditMode) {
@@ -212,14 +206,6 @@ function EnrollmentForm({ open, onClose, selectedEnrollment, onSaveSuccess }) {
             slotProps={{ inputLabel: { shrink: true } }}
             sx={{ "& .MuiOutlinedInput-root": { borderRadius: "8px" } }}
           />
-
-          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", p: 2, borderRadius: "8px", bgcolor: "#f8fafc", border: "1px solid #edf2f7" }}>
-            <Box>
-              <Typography variant="body2" sx={{ fontWeight: 700 }}>Active Enrollment</Typography>
-              <Typography variant="caption" color="text.secondary">Inactive enrollments remain as historical records.</Typography>
-            </Box>
-            <Switch checked={isActive} onChange={(event) => setIsActive(event.target.checked)} disabled={isSubmitting} color="success" />
-          </Box>
 
           <Autocomplete
             options={classrooms}

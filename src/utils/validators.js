@@ -148,22 +148,13 @@ if (!targetGrade || !String(targetGrade).trim()) {
         errors.nic = "This ID belongs to a female. Check the ID again.";
       }
 
-      const derivedAge = calculateCurrentAge(nicMetadata.birthdate);
-      if (derivedAge < 18 || derivedAge > 60) {
-        errors.nic = `Employee must be between 18 and 60 years old. Current age is ${derivedAge}.`;
-      }
+    }
+  }
 
-      if (data.dob && !errors.dob) {
-        const inferredDob = [
-          nicMetadata.birthdate.getFullYear(),
-          String(nicMetadata.birthdate.getMonth() + 1).padStart(2, "0"),
-          String(nicMetadata.birthdate.getDate()).padStart(2, "0"),
-        ].join("-");
-
-        if (data.dob !== inferredDob) {
-          errors.dob = `Date of birth does not match the NIC. Expected ${inferredDob}.`;
-        }
-      }
+  if (data.dob && !errors.dob) {
+    const enteredAge = calculateCurrentAge(new Date(data.dob));
+    if (enteredAge < 18 || enteredAge > 60) {
+      errors.dob = `Employee must be between 18 and 60 years old. Current age is ${enteredAge}.`;
     }
   }
 
@@ -234,8 +225,6 @@ export const validateGuardianForm = (data, isEditMode = false) => {
   const nicData = data.nic ? parseSriLankanNic(data.nic) : null;
   if (data.nic && !nicData) errors.nic = "Enter a valid Sri Lankan old or new NIC.";
   if (nicData) {
-    const inferredDob = [nicData.birthdate.getFullYear(), String(nicData.birthdate.getMonth() + 1).padStart(2, "0"), String(nicData.birthdate.getDate()).padStart(2, "0")].join("-");
-    if (data.dob && data.dob !== inferredDob) errors.dob = `Date of birth does not match the NIC. Expected ${inferredDob}.`;
     if (data.gender && data.gender !== nicData.gender) errors.gender = `Gender does not match the NIC. Expected ${nicData.gender}.`;
   }
   if (data.dob && calculateCurrentAge(new Date(data.dob)) < 18) errors.dob = "Guardian must be at least 18 years old.";

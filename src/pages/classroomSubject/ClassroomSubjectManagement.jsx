@@ -10,8 +10,10 @@ import AddIcon from "@mui/icons-material/Add";
 import { ClassroomSubjectService } from "../../services/api";
 import ClassroomSubjectTable from "./ClassroomSubjectTable";
 import ClassroomSubjectForm from "./ClassroomSubjectForm";
+import { useSaveFeedback } from "../../context/SaveFeedbackContext";
 
 function ClassroomSubjectManagement() {
+  const { confirmSave, showSaveSuccess, showError } = useSaveFeedback();
   const [allocations, setAllocations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -43,9 +45,7 @@ function ClassroomSubjectManagement() {
   const handleDeleteAllocation = async (allocation) => {
     const classroomName = allocation.classroom?.name || "this classroom";
     const subjectName = allocation.subject?.name || "this subject";
-    const confirmDeletion = window.confirm(
-      `Remove ${subjectName} from ${classroomName}?`
-    );
+    const confirmDeletion = await confirmSave({ title: "Remove subject allocation", message: `Remove ${subjectName} from ${classroomName}?`, severity: "warning", confirmLabel: "Remove" });
 
     if (!confirmDeletion) return;
 
@@ -53,9 +53,10 @@ function ClassroomSubjectManagement() {
       await ClassroomSubjectService.delete(allocation.id);
       setSelectedAllocation(null);
       await fetchAllocations();
+      showSaveSuccess(`${subjectName} was removed from ${classroomName}.`);
     } catch (err) {
       console.error("Classroom subject deallocation failed:", err);
-      alert(`System Repository Error: ${err}`);
+      showError(err?.message || String(err) || "Unable to remove the subject allocation.");
     }
   };
 
@@ -123,7 +124,7 @@ function ClassroomSubjectManagement() {
           >
             <CircularProgress color="secondary" />
             <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-              Streaming classroom curriculum assignments...
+              Loading subject allocations...
             </Typography>
           </Box>
         )}

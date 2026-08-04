@@ -37,7 +37,7 @@ const TYPE_CONFIG = {
   LAY: { label: "Lay Student", bg: "rgba(113, 128, 150, 0.12)", text: "#4a5568" },
 };
 
-function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage = 10, guardianOptions = [], onQueryChange, onPageChange, onRowsPerPageChange, onViewClick }) {
+function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage = 10, guardianOptions = [], showGuardian = true, onQueryChange, onPageChange, onRowsPerPageChange, onViewClick }) {
   // Linear Data Pipeline States
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -62,9 +62,9 @@ function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage 
   // ==========================================
   useEffect(() => {
     const timer = window.setTimeout(() => onQueryChange({ search: searchQuery.trim(), status: statusFilter, type: typeFilter,
-      guardianId: guardianFilter }), 300);
+      guardianId: showGuardian ? guardianFilter : "" }), 300);
     return () => window.clearTimeout(timer);
-  }, [searchQuery, statusFilter, typeFilter, guardianFilter, onQueryChange]);
+  }, [searchQuery, statusFilter, typeFilter, guardianFilter, showGuardian, onQueryChange]);
 
   const clearFilters = () => {
     setSearchQuery("");
@@ -84,7 +84,7 @@ function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage 
       {/* TOOLBAR LAYER: Search Inputs */}
       <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5, mb: 1 }}>
         <TextField
-          placeholder="Search by name, admission no, or guardian..."
+          placeholder={showGuardian ? "Search by name, admission no, or guardian..." : "Search by name or admission no..."}
           variant="outlined"
           size="small"
           value={searchQuery}
@@ -116,10 +116,10 @@ function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage 
           <MenuItem value="">All types</MenuItem>
           {Object.entries(TYPE_CONFIG).map(([value, config]) => <MenuItem key={value} value={value}>{config.label}</MenuItem>)}
         </TextField>
-        <TextField select label="Guardian" size="small" value={guardianFilter} onChange={(event) => setGuardianFilter(event.target.value)} sx={{ minWidth: 180 }}>
+        {showGuardian && <TextField select label="Guardian" size="small" value={guardianFilter} onChange={(event) => setGuardianFilter(event.target.value)} sx={{ minWidth: 180 }}>
           <MenuItem value="">All guardians</MenuItem>
           {guardianOptions.map((guardian) => <MenuItem key={guardian.id} value={String(guardian.id)}>{guardian.fullName}</MenuItem>)}
-        </TextField>
+        </TextField>}
         <Button variant="text" onClick={clearFilters}>Clear filters</Button>
       </Box>
 
@@ -134,12 +134,12 @@ function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage 
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
                 Student Type
               </TableCell>
-              <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
+              {showGuardian && <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
                 Primary Guardian
-              </TableCell>
-              <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
+              </TableCell>}
+              {showGuardian && <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
                 Guardian Contact
-              </TableCell>
+              </TableCell>}
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
                 Status
               </TableCell>
@@ -152,7 +152,7 @@ function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage 
           <TableBody>
             {paginatedStudents.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
+                <TableCell colSpan={showGuardian ? 6 : 4} align="center" sx={{ py: 6 }}>
                   <Typography color="text.secondary" variant="body2" sx={{ fontWeight: 500 }}>
                     No matching student records found.
                   </Typography>
@@ -214,7 +214,7 @@ function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage 
                     </TableCell>
 
                     {/* Guardian Information */}
-                    <TableCell sx={{ py: 2 }}>
+                    {showGuardian && <TableCell sx={{ py: 2 }}>
                       <Typography variant="body2" sx={{ fontWeight: 500, color: "text.primary" }}>
                         {row.guardian?.fullName ? (
                           `${row.guardian.title ? row.guardian.title + ". " : ""}${row.guardian.fullName}`
@@ -224,14 +224,14 @@ function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage 
                           </Typography>
                         )}
                       </Typography>
-                    </TableCell>
+                    </TableCell>}
 
                     {/* Secure Lines */}
-                    <TableCell sx={{ py: 2 }}>
+                    {showGuardian && <TableCell sx={{ py: 2 }}>
                       <Typography variant="body2" sx={{ fontFamily: "monospace", fontWeight: 500 }}>
                         {row.guardian?.phonePrimary || "—"}
                       </Typography>
-                    </TableCell>
+                    </TableCell>}
 
                     {/* Lifecycle Badge */}
                     <TableCell sx={{ py: 2 }}>

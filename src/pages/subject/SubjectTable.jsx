@@ -99,10 +99,10 @@ function SubjectTable({ subjects = [], onEditClick, onDeleteClick, canManage = t
           <TableHead sx={{ bgcolor: "#f8fafc" }}>
             <TableRow>
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2, borderRadius: "8px 0 0 8px" }}>
-                Track ID
+                ID
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
-                Catalog Code
+                Subject Code
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
                 Subject Specification Title
@@ -173,12 +173,11 @@ function SubjectTable({ subjects = [], onEditClick, onDeleteClick, canManage = t
 
                   {/* Row Management Action Tools */}
                   <TableCell align="right" sx={{ py: 2, pr: 2 }}>
-                    <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
+                    {canManage && row.status !== "ARCHIVED" && <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
                       <Tooltip title="Modify Specification" arrow>
                         <span>
                         <IconButton
                           size="small"
-                          disabled={!canManage || row.status === "ARCHIVED"}
                           onClick={() => onEditClick(row)}
                           sx={{
                             color: "text.secondary",
@@ -194,7 +193,6 @@ function SubjectTable({ subjects = [], onEditClick, onDeleteClick, canManage = t
                         <span>
                         <IconButton
                           size="small"
-                          disabled={!canManage || row.status === "ARCHIVED"}
                           onClick={() => onDeleteClick(row)}
                           sx={{
                             color: "text.secondary",
@@ -205,7 +203,7 @@ function SubjectTable({ subjects = [], onEditClick, onDeleteClick, canManage = t
                         </IconButton>
                         </span>
                       </Tooltip>
-                    </Box>
+                    </Box>}
                   </TableCell>
                 </TableRow>
               ))

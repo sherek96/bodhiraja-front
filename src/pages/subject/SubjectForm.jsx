@@ -61,7 +61,7 @@ function SubjectForm({ open, onClose, selectedSubject, onSaveSuccess }) {
 
   const validate = () => ({
     ...(!name.trim() && { name: "Subject name is required." }),
-    ...(!code.trim() && { code: "Catalog code is required." }),
+    ...(!code.trim() && { code: "Subject code is required." }),
   });
 
   // Payload Validation & Transaction Processing
@@ -94,7 +94,7 @@ function SubjectForm({ open, onClose, selectedSubject, onSaveSuccess }) {
       showSaveSuccess(selectedSubject ? "Subject changes saved successfully." : "Subject created successfully.");
     } catch (err) {
       // Direct extraction of unique constraint error messages thrown from SubjectServiceImpl
-      setFormError(err || "An operational failure occurred during curriculum serialization routing.");
+      setFormError(err || "Unable to save the subject.");
     } finally {
       setSubmitting(false);
     }
@@ -158,7 +158,7 @@ function SubjectForm({ open, onClose, selectedSubject, onSaveSuccess }) {
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
               <MenuBookOutlinedIcon color="primary" sx={{ fontSize: 18 }} />
               <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "primary.main" }}>
-                Curriculum Identity Profiles
+                Subject Details
               </Typography>
             </Box>
 
@@ -190,7 +190,7 @@ function SubjectForm({ open, onClose, selectedSubject, onSaveSuccess }) {
             )}
 
             <TextField
-              label="Catalog Code"
+              label="Subject Code"
               required
               variant="outlined"
               size="small"

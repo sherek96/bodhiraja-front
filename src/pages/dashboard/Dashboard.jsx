@@ -15,7 +15,7 @@ import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalance
 import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
 import { AcademicYearService, AttendanceService, EmployeeService, EnrollmentService, EventService, FinanceService, LibraryService, PromotionService, StudentService } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
-import { canAccess } from "../../security/accessControl";
+import { canAccess, canManage } from "../../security/accessControl";
 
 const money = (value) => `LKR ${Number(value || 0).toLocaleString()}`;
 const toDate = (value) => value ? new Date(value) : null;
@@ -58,7 +58,7 @@ function Dashboard({ onNavigate }) {
         canAccess(user?.roles, "Attendance")
           ? AttendanceService.getDashboardSummary(currentWeek().from, currentWeek().to)
           : Promise.resolve(null),
-        canAccess(user?.roles, "Library") ? LibraryService.getLendings() : Promise.resolve([]),
+        canManage(user?.roles, "Library") ? LibraryService.getLendings() : Promise.resolve([]),
         canAccess(user?.roles, "Enrollments") ? EnrollmentService.getAll() : Promise.resolve([]),
         canAccess(user?.roles, "Promotions") ? PromotionService.getPendingCount() : Promise.resolve(0),
         canAccess(user?.roles, "Academic Years") ? AcademicYearService.getAll() : Promise.resolve([]),
@@ -97,7 +97,7 @@ function Dashboard({ onNavigate }) {
     if (overdueLoans > 0) items.push({ severity: "error", module: "Library", text: `${overdueLoans} library loan${overdueLoans === 1 ? " is" : "s are"} overdue` });
 
     if (canAccess(user?.roles, "Enrollments")) {
-      const enrolledStudentIds = new Set(data.enrollments.filter((enrollment) => enrollment.status === "ACTIVE" && enrollment.isActive !== false).map((enrollment) => enrollment.student?.id));
+      const enrolledStudentIds = new Set(data.enrollments.filter((enrollment) => enrollment.status === "ACTIVE").map((enrollment) => enrollment.student?.id));
       const withoutEnrollment = data.students.filter((student) => student.status === "ACTIVE" && !enrolledStudentIds.has(student.id)).length;
       if (withoutEnrollment > 0) items.push({ severity: "warning", module: "Enrollments", text: `${withoutEnrollment} active student${withoutEnrollment === 1 ? " has" : "s have"} no active enrollment` });
     }
@@ -107,7 +107,7 @@ function Dashboard({ onNavigate }) {
     const depletedPools = data.pools.filter((pool) => Number(pool.currentBalance || 0) <= 0).length;
     if (depletedPools > 0) items.push({ severity: "warning", module: "Finance", text: `${depletedPools} funding pool${depletedPools === 1 ? " has" : "s have"} no remaining balance` });
 
-    if (data.academicYearsLoaded && !data.academicYears.some((year) => year.status === "CURRENT" || year.isCurrent === true)) items.push({ severity: "error", module: "Academic Years", text: "No current academic year has been established" });
+    if (data.academicYearsLoaded && !data.academicYears.some((year) => year.status === "CURRENT")) items.push({ severity: "error", module: "Academic Years", text: "No current academic year has been established" });
     return items;
   }, [data, user?.roles]);
 

@@ -178,7 +178,7 @@ function EmployeeTable({ employees = [], onViewClick, onFilteredChange }) {
                 Designation & Rank
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
-                Primary Contact
+                Mobile
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
                 Status
@@ -207,7 +207,7 @@ function EmployeeTable({ employees = [], onViewClick, onFilteredChange }) {
                     variant="body2"
                     sx={{ fontWeight: 500 }}
                   >
-                    No matching registry records found.
+                    No employees found.
                   </Typography>
                 </TableCell>
               </TableRow>

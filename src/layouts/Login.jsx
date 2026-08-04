@@ -12,7 +12,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import LoginOutlinedIcon from '@mui/icons-material/LoginOutlined';
-import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
+import AutoStoriesRoundedIcon from '@mui/icons-material/AutoStoriesRounded';
 
 import { AuthService } from '../services/api'; // Points directly to your updated api.js mappings
 import { useAuth } from '../context/AuthContext';
@@ -30,7 +30,7 @@ function Login() {
 
     // Fast-fail local validation constraints
     if (!username.trim() || !password.trim()) {
-      setLoginError('Please supply complete verification credentials.');
+      setLoginError('Enter your username and password.');
       return;
     }
 
@@ -45,11 +45,11 @@ function Login() {
       if (response && response.token) {
         login(response.token); // Commit token context to central vault memory
       } else {
-        setLoginError('Invalid token transmission context.');
+        setLoginError('Unable to sign in. Please try again.');
       }
     } catch (err) {
       // Capture Spring Boot bad credential exception texts cleanly
-      setLoginError(err.message || 'Authentication gateway connection failure.');
+      setLoginError(err.message || 'Unable to connect. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -62,46 +62,74 @@ function Login() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
-        p: 2,
+        position: 'relative',
+        overflow: 'hidden',
+        bgcolor: 'background.default',
+        p: { xs: 2, sm: 4 },
+        '&::before': {
+          content: '""',
+          position: 'absolute',
+          width: 440,
+          height: 440,
+          borderRadius: '50%',
+          bgcolor: 'rgba(18, 103, 232, 0.08)',
+          top: -220,
+          right: -120,
+        },
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          width: 300,
+          height: 300,
+          borderRadius: '50%',
+          bgcolor: 'rgba(255, 200, 87, 0.18)',
+          bottom: -170,
+          left: -90,
+        },
       }}
     >
-      <Card
-        elevation={0}
-        sx={{
-          width: '100%',
-          maxWidth: 420,
-          borderRadius: '16px',
-          border: '1px solid #edf2f7',
-          p: 4,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 3,
-          boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
-        }}
-      >
-        {/* BRAND IDENTITY LOGO NODE BLOCK */}
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, textTransform: 'uppercase' }}>
+      <Box sx={{ width: '100%', maxWidth: 980, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1.05fr 0.95fr' }, alignItems: 'center', gap: { xs: 3, md: 7 }, position: 'relative', zIndex: 1 }}>
+        <Box sx={{ display: { xs: 'none', md: 'flex' }, flexDirection: 'column', alignItems: 'flex-start', gap: 2.5, px: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Box sx={{ width: 48, height: 48, borderRadius: '14px', bgcolor: 'primary.main', color: 'white', display: 'grid', placeItems: 'center', transform: 'rotate(-8deg)' }}>
+              <AutoStoriesRoundedIcon sx={{ fontSize: 28, transform: 'rotate(8deg)' }} />
+            </Box>
+            <Box>
+              <Typography variant="h5" color="text.primary">Bodhiraja</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 800, letterSpacing: '0.14em' }}>PIRIVENA</Typography>
+            </Box>
+          </Box>
+          <Typography variant="h3" sx={{ maxWidth: 520, fontWeight: 850, letterSpacing: '-0.045em', lineHeight: 1.08, color: 'text.primary' }}>
+            Pirivena management, all in one place.
+          </Typography>
+          <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 470, lineHeight: 1.75 }}>
+            Manage students, staff, academics, attendance, finances, events, and the library securely.
+          </Typography>
+          <Box sx={{ width: 72, height: 5, borderRadius: 999, bgcolor: 'secondary.main', mt: 1 }} />
+        </Box>
+
+        <Card elevation={0} sx={{ width: '100%', maxWidth: 430, justifySelf: 'center', p: { xs: 3, sm: 4.5 }, display: 'flex', flexDirection: 'column', gap: 3, boxShadow: '0 18px 50px rgba(78, 113, 164, 0.12)' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: { xs: 'center', md: 'flex-start' }, gap: 1 }}>
           <Box
             sx={{
-              width: 48,
-              height: 48,
-              borderRadius: '12px',
+              display: { xs: 'grid', md: 'none' },
+              width: 46,
+              height: 46,
+              borderRadius: '13px',
               bgcolor: 'primary.main',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              placeItems: 'center',
               color: 'white',
-              boxShadow: '0 10px 15px -3px rgba(30, 41, 59, 0.2)'
+              transform: 'rotate(-8deg)',
+              mb: 1,
             }}
           >
-            <SchoolOutlinedIcon sx={{ fontSize: 26 }} />
+            <AutoStoriesRoundedIcon sx={{ fontSize: 26, transform: 'rotate(8deg)' }} />
           </Box>
-          <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary', letterSpacing: '0.5px', mt: 1 }}>
-            Pirivena System
+          <Typography variant="h5" color="text.primary">
+            Welcome back
           </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, tracking: '0.2px' }}>
-            Institutional Management Portal
+          <Typography variant="body2" color="text.secondary">
+            Sign in to your Bodhiraja account.
           </Typography>
         </Box>
 
@@ -114,12 +142,12 @@ function Login() {
         {/* INPUT TRANSACTION FIELDSET FORM */}
         <Box component="form" onSubmit={handleFormSubmit} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           <TextField
-            label="Username Address"
+            label="Username"
             required
             fullWidth
             variant="outlined"
-            size="small"
             disabled={submitting}
+            autoComplete="username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             slotProps={{
@@ -134,13 +162,13 @@ function Login() {
           />
 
           <TextField
-            label="Secure Password"
+            label="Password"
             required
             fullWidth
             type="password"
             variant="outlined"
-            size="small"
             disabled={submitting}
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             slotProps={{
@@ -168,21 +196,23 @@ function Login() {
               borderRadius: '10px',
               textTransform: 'none',
               fontWeight: 700,
-              py: 1.2,
+              py: 1.25,
               mt: 1,
-              boxShadow: 'none',
-              transition: 'background 0.2s ease',
-              '&:hover': { bgcolor: '#1a202c', boxShadow: 'none' },
+              '&:hover': { bgcolor: 'primary.dark' },
             }}
           >
             {submitting ? (
               <CircularProgress size={20} color="inherit" sx={{ mx: 'auto' }} />
             ) : (
-              'Verify & Access Portal'
+              'Sign in'
             )}
           </Button>
         </Box>
+        <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
+          Use the account provided by your administrator.
+        </Typography>
       </Card>
+      </Box>
     </Box>
   );
 }

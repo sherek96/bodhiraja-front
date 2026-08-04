@@ -54,7 +54,7 @@ function AcademicYearTable({ timelines = [], canEdit, onEdit, onActivate, onClos
           </TableRow></TableHead>
           <TableBody>
             {!rows.length ? <TableRow><TableCell colSpan={7} align="center" sx={{ py: 6 }}>No academic years found.</TableCell></TableRow> : rows.map((row) => {
-              const config = STATUS[row.status] || STATUS[row.isCurrent ? "CURRENT" : "COMPLETED"];
+              const config = STATUS[row.status] || STATUS.COMPLETED;
               return <TableRow key={row.id} hover>
                 <TableCell><Typography variant="body2" sx={{ fontWeight: 700 }}>{row.name}</Typography></TableCell>
                 <TableCell>{row.startDate} – {row.endDate}</TableCell>
@@ -80,10 +80,10 @@ function AcademicYearTable({ timelines = [], canEdit, onEdit, onActivate, onClos
                 <TableCell align="center">{row.studentCount ?? 0}</TableCell>
                 <TableCell align="center">{row.subjectCount ?? 0}</TableCell>
                 <TableCell align="right">
-                  <Action title={row.status === "ARCHIVED" ? "Archived years are read-only" : "Edit academic year"} onClick={() => onEdit(row)} disabled={!canEdit || row.status === "ARCHIVED"}><EditOutlinedIcon fontSize="small" /></Action>
-                  {row.status === "PLANNED" && <Action title="Make current" onClick={() => onActivate(row)} disabled={!canEdit}><PlayCircleOutlineIcon fontSize="small" /></Action>}
-                  {row.status === "CURRENT" && <Action title="Close academic year" onClick={() => onCloseYear(row)} disabled={!canEdit}><LockClockOutlinedIcon fontSize="small" /></Action>}
-                  {row.status === "COMPLETED" && <Action title="Archive academic year" onClick={() => onArchive(row)} disabled={!canEdit}><ArchiveOutlinedIcon fontSize="small" /></Action>}
+                  {canEdit && row.status !== "ARCHIVED" && <Action title="Edit academic year" onClick={() => onEdit(row)}><EditOutlinedIcon fontSize="small" /></Action>}
+                  {canEdit && row.status === "PLANNED" && <Action title="Make current" onClick={() => onActivate(row)}><PlayCircleOutlineIcon fontSize="small" /></Action>}
+                  {canEdit && row.status === "CURRENT" && <Action title="Close academic year" onClick={() => onCloseYear(row)}><LockClockOutlinedIcon fontSize="small" /></Action>}
+                  {canEdit && row.status === "COMPLETED" && <Action title="Archive academic year" onClick={() => onArchive(row)}><ArchiveOutlinedIcon fontSize="small" /></Action>}
                 </TableCell>
               </TableRow>;
             })}

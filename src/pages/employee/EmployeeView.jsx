@@ -103,7 +103,7 @@ function EmployeeView({ open, onClose, employee, onEditClick, onDeleteClick, can
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
             <BadgeOutlinedIcon color="primary" sx={{ fontSize: 20 }} />
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-              Institutional Rank & Status
+              Employment Details
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pl: 4 }}>
@@ -117,7 +117,7 @@ function EmployeeView({ open, onClose, employee, onEditClick, onDeleteClick, can
             </Box>
             <Box>
               <Typography variant="caption" color="text.secondary" display="block">Date of Birth</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>{employee.dob || 'Not Logged'}</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>{employee.dob || 'Not provided'}</Typography>
             </Box>
             <Box>
               <Typography variant="caption" color="text.secondary" display="block">Teacher Grading Level</Typography>
@@ -126,9 +126,9 @@ function EmployeeView({ open, onClose, employee, onEditClick, onDeleteClick, can
               </Typography>
             </Box>
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">Official Appointment Date</Typography>
+              <Typography variant="caption" color="text.secondary" display="block">Appointment Date</Typography>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                {employee.joinDate ? employee.joinDate : 'Not Logged'}
+                {employee.joinDate || 'Not provided'}
               </Typography>
             </Box>
           </Box>
@@ -142,30 +142,30 @@ function EmployeeView({ open, onClose, employee, onEditClick, onDeleteClick, can
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
             <PhoneOutlinedIcon color="primary" sx={{ fontSize: 20 }} />
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-              Secure Contact Parameters
+              Contact Details
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pl: 4 }}>
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">Primary Contact Mobile</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>{employee.phonePrimary || 'Unavailable'}</Typography>
+              <Typography variant="caption" color="text.secondary" display="block">Mobile</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>{employee.phonePrimary || 'Not provided'}</Typography>
             </Box>
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">WhatsApp Number</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>{employee.phoneSecondary || 'None Provided'}</Typography>
+              <Typography variant="caption" color="text.secondary" display="block">WhatsApp</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>{employee.phoneSecondary || 'Not provided'}</Typography>
             </Box>
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">Official Email Core Address</Typography>
+              <Typography variant="caption" color="text.secondary" display="block">Email</Typography>
               <Typography variant="body2" sx={{ fontWeight: 600, textTransform: 'lowercase', color: employee.email ? 'primary.main' : 'text.secondary' }}>
-                {employee.email || 'No email communication active'}
+                {employee.email || 'Not provided'}
               </Typography>
             </Box>
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
                 <LocationOnOutlinedIcon sx={{ fontSize: 16, color: 'text.secondary', mt: 0.3 }} />
                 <Box>
-                  <Typography variant="caption" color="text.secondary" display="block">Residential Mail Address</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 500, lineHeight: 1.4 }}>{employee.address || 'No residential footprint on record'}</Typography>
+                  <Typography variant="caption" color="text.secondary" display="block">Address</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 500, lineHeight: 1.4 }}>{employee.address || 'Not provided'}</Typography>
                 </Box>
               </Box>
             </Box>
@@ -175,7 +175,7 @@ function EmployeeView({ open, onClose, employee, onEditClick, onDeleteClick, can
       </Box>
 
       {/* FIXED VISUAL STICKY ACTION FOOTER (VARIATION B) */}
-      <Box
+      {canManage && <Box
         sx={{
           position: 'absolute',
           bottom: 0, left: 0, right: 0,
@@ -188,13 +188,12 @@ function EmployeeView({ open, onClose, employee, onEditClick, onDeleteClick, can
         }}
       >
         {/* Soft Delete Deactivate Hook (Only show if employee is not already terminated) */}
-        <Button
+        {employee.status !== 'TERMINATED' && <Button
           variant="outlined"
           color="error"
           fullWidth
           startIcon={<BlockIcon />}
-          disabled={employee.status === 'TERMINATED' || !canManage}
-          onClick={() => canManage && onDeleteClick(employee)}
+          onClick={() => onDeleteClick(employee)}
           sx={{
             borderRadius: '10px',
             textTransform: 'none',
@@ -205,7 +204,7 @@ function EmployeeView({ open, onClose, employee, onEditClick, onDeleteClick, can
           }}
         >
           {employee.status === 'TERMINATED' ? 'Terminated' : 'Deactivate'}
-        </Button>
+        </Button>}
 
         {/* Edit Form Invocation Button */}
         <Button
@@ -213,7 +212,6 @@ function EmployeeView({ open, onClose, employee, onEditClick, onDeleteClick, can
           color="primary"
           fullWidth
           startIcon={<EditOutlinedIcon />}
-          disabled={!canManage}
           onClick={() => onEditClick(employee)}
           sx={{
             bgcolor: 'primary.main',
@@ -228,7 +226,7 @@ function EmployeeView({ open, onClose, employee, onEditClick, onDeleteClick, can
         >
           Edit Profile
         </Button>
-      </Box>
+      </Box>}
     </Drawer>
   );
 }

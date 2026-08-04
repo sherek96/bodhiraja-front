@@ -24,7 +24,7 @@ import { useSaveFeedback } from "../../context/SaveFeedbackContext";
 
 function ClassroomManagement() {
   const { user } = useAuth();
-  const { showError } = useSaveFeedback();
+  const { confirmSave, showSaveSuccess, showError } = useSaveFeedback();
   const hasFullAccess = canManage(user?.roles, "Classrooms");
   // 1. Relational Framework & Dataset States
   const [classrooms, setClassrooms] = useState([]);
@@ -61,7 +61,7 @@ function ClassroomManagement() {
     } catch (err) {
       console.error("Classroom environment initialization failure:", err);
       setError(
-        err.message || "Failed to establish a secure data stream to the classroom repository server."
+        err.message || "Unable to load classrooms."
       );
     } finally {
       setLoading(false);
@@ -91,9 +91,7 @@ function ClassroomManagement() {
 
   // 4. TRANSACTION PIPELINE: Secure Container Purging
   const handleDeleteClassroom = async (classroom) => {
-    const confirmDeletion = window.confirm(
-      `Archive the planned classroom "${classroom.name}"? Its record will be retained and no academic history will be deleted.`
-    );
+    const confirmDeletion = await confirmSave({ title: "Archive classroom", message: `Archive the planned classroom “${classroom.name}”?`, severity: "warning", notice: "Its record will be retained and no academic history will be deleted.", confirmLabel: "Archive" });
 
     if (!confirmDeletion) return;
 
@@ -101,9 +99,10 @@ function ClassroomManagement() {
       await ClassroomService.delete(classroom.id);
       setSelectedClassroom(null);
       await loadClassroomWorkspace(); // Refresh pipeline post-eviction
+      showSaveSuccess(`${classroom.name} was archived.`);
     } catch (err) {
       console.error("Classroom eviction failure down the wire:", err);
-      alert(`System Repository Error: ${err}`);
+      showError(err?.message || String(err) || "Unable to archive the classroom.");
     }
   };
 
@@ -121,11 +120,10 @@ function ClassroomManagement() {
       
       {/* TOP CONTROLS BAR */}
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
-        <Button
+        {hasFullAccess && workspaceYear?.status === "PLANNED" && <Button
           variant="contained"
           disableElevation
           startIcon={<AddIcon />}
-          disabled={!hasFullAccess || workspaceYear?.status !== "PLANNED"}
           onClick={(e) => {
             e.currentTarget.blur(); // Fixes the background aria-hidden focus trap bug completely
             setSelectedClassroom(null);
@@ -144,7 +142,7 @@ function ClassroomManagement() {
           }}
         >
           Add Classroom
-        </Button>
+        </Button>}
       </Box>
 
       {/* MAIN DATA ARCHIVE HOUSING */}
@@ -161,11 +159,11 @@ function ClassroomManagement() {
         <Box sx={{ mb: 3, display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, flexWrap: "wrap" }}>
           <Box>
           <Typography variant="h6" sx={{ fontWeight: 700 }}>
-            Institutional Classroom Inventory
+            Classrooms
           </Typography>
           {workspaceYear && (
             <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500, mt: 0.5 }}>
-              Viewing classroom allocations for <strong>{workspaceYear.name}</strong>. Create and edit classrooms while the year is Planned.
+              Academic year: <strong>{workspaceYear.name}</strong>. Classrooms can be changed while the year is Planned.
             </Typography>
           )}
           </Box>
@@ -194,7 +192,7 @@ function ClassroomManagement() {
           >
             <CircularProgress color="secondary" />
             <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-              Parsing active division scopes from relational database partitions...
+              Loading classrooms...
             </Typography>
           </Box>
         )}
@@ -202,7 +200,7 @@ function ClassroomManagement() {
         {error && (
           <Box sx={{ py: 2 }}>
             <Alert severity="error" variant="filled" sx={{ borderRadius: "10px" }}>
-              {error} — Verify your local Hibernate mapped sequences or Spring Boot connection boundaries.
+              {error}
             </Alert>
           </Box>
         )}
@@ -244,7 +242,8 @@ function ClassroomManagement() {
           }
         }}
       />
-      <StudentView open={Boolean(studentProfile)} onClose={() => setStudentProfile(null)} student={studentProfile} canManage={false} />
+      <StudentView open={Boolean(studentProfile)} onClose={() => setStudentProfile(null)} student={studentProfile} canManage={false}
+        showGuardian={canManage(user?.roles, "Guardians")} showLibrary={canManage(user?.roles, "Library")} />
     </Box>
   );
 }

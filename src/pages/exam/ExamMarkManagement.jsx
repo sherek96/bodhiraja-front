@@ -56,10 +56,9 @@ function ExamMarkManagement() {
     const loadClassrooms = async () => {
       setLoadingClassrooms(true);
       try {
-        const classroomData = (await ClassroomService.getAll()) || [];
+        const classroomData = (await ClassroomService.getSubjectTeacherAssignments()) || [];
         setClassrooms(classroomData.filter((classroom) => {
-          const yearIsCurrent = classroom.academicYear?.status === "CURRENT"
-            || classroom.academicYear?.isCurrent === true;
+          const yearIsCurrent = classroom.academicYear?.status === "CURRENT";
           const classroomIsActive = (classroom.status || "ACTIVE") === "ACTIVE";
           return yearIsCurrent && classroomIsActive;
         }));
