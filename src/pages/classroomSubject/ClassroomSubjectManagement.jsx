@@ -6,7 +6,6 @@ import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
 import Alert from "@mui/material/Alert";
 import AddIcon from "@mui/icons-material/Add";
-import RefreshIcon from "@mui/icons-material/Refresh";
 
 import { ClassroomSubjectService } from "../../services/api";
 import ClassroomSubjectTable from "./ClassroomSubjectTable";
@@ -68,16 +67,6 @@ function ClassroomSubjectManagement() {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
-        <Button
-          variant="outlined"
-          startIcon={<RefreshIcon />}
-          onClick={fetchAllocations}
-          disabled={loading}
-          sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}
-        >
-          Reload
-        </Button>
-
         <Button
           variant="contained"
           disableElevation
@@ -163,6 +152,7 @@ function ClassroomSubjectManagement() {
           setSelectedAllocation(null);
         }}
         selectedAllocation={selectedAllocation}
+        allocations={allocations}
         onSaveSuccess={fetchAllocations}
       />
     </Box>

@@ -230,7 +230,7 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
         {/* HEADER BLOCK */}
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 3, py: 2, borderBottom: '1px solid #edf2f7' }}>
           <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'primary.main' }}>
-            {isEditMode ? 'Modify Security Parameters' : 'Provision User Account'}
+            {isEditMode ? 'Modify Login Credentials' : 'Add User Account'}
           </Typography>
           <IconButton onClick={onClose} size="small" sx={{ color: 'text.secondary' }}>
             <CloseIcon fontSize="small" />
@@ -245,15 +245,15 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
           {/* Core Step 1: Base Identity Routing Fork */}
           <FormControl component="fieldset" disabled={isEditMode}>
             <FormLabel component="legend" sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'text.secondary', mb: 1 }}>
-              Account Classification Profile Type
+              Account Type
             </FormLabel>
             <RadioGroup 
               row 
               value={accountType} 
               onChange={(e) => setAccountType(e.target.value)}
             >
-              <FormControlLabel value="EMPLOYEE" control={<Radio size="small" />} label={<Typography variant="body2" sx={{ fontWeight: 600 }}>Employee Profile</Typography>} />
-              <FormControlLabel value="STUDENT" control={<Radio size="small" />} label={<Typography variant="body2" sx={{ fontWeight: 600 }}>Student Registry</Typography>} />
+              <FormControlLabel value="EMPLOYEE" control={<Radio size="small" />} label={<Typography variant="body2" sx={{ fontWeight: 600 }}>Employee Account</Typography>} />
+              <FormControlLabel value="STUDENT" control={<Radio size="small" />} label={<Typography variant="body2" sx={{ fontWeight: 600 }}>Student Account</Typography>} />
             </RadioGroup>
           </FormControl>
 
@@ -282,7 +282,7 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label={accountType === 'EMPLOYEE' ? "Select Unlinked Staff Member" : "Select Unlinked Student Profile"}
+                  label={accountType === 'EMPLOYEE' ? "Select Unlinked Staff Member" : "Select Unlinked Student"}
                   required
                   variant="outlined"
                   placeholder="Type to run real-time index lookup..."
@@ -306,7 +306,7 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
             </Box>
 
             <TextField
-              label="Username Address"
+              label="Username"
               required
               variant="outlined"
               size="small"
@@ -323,7 +323,7 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
             {!isEditMode && (
               <>
                 <TextField
-                  label="Password Sequence"
+                  label="Password"
                   required
                   type="password"
                   variant="outlined"
@@ -336,7 +336,7 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
                   helperText={fieldErrors.password}
                 />
                 <TextField
-                  label="Retype Password Pass"
+                  label="Retype Password"
                   required
                   type="password"
                   variant="outlined"
@@ -359,7 +359,7 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
               <SecurityOutlinedIcon color="primary" sx={{ fontSize: 18 }} />
               <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-                Privilege Scopes Authorization
+                Privileges
               </Typography>
             </Box>
 

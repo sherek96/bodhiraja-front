@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import Box from "@mui/material/Box";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -19,6 +19,7 @@ import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import MeetingRoomOutlinedIcon from "@mui/icons-material/MeetingRoomOutlined";
 import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
+import { getStudentDisplayName } from "../../utils/studentNames";
 
 const STUDENT_TYPE_CONFIG = {
   MONK: { label: "Monk", bg: "rgba(230, 126, 34, 0.12)", text: "#d35400" },
@@ -41,6 +42,7 @@ function EnrollmentTable({ enrollments = [], onEditClick, onDeleteClick, canMana
 
     return (
       enrollment.student?.fullName?.toLowerCase().includes(query) ||
+      enrollment.student?.ordinationName?.toLowerCase().includes(query) ||
       enrollment.student?.admissionNo?.toLowerCase().includes(query) ||
       enrollment.classroom?.name?.toLowerCase().includes(query) ||
       enrollment.classroom?.academicYear?.name?.toLowerCase().includes(query)
@@ -124,7 +126,7 @@ function EnrollmentTable({ enrollments = [], onEditClick, onDeleteClick, canMana
                         <SchoolOutlinedIcon sx={{ color: "secondary.main", fontSize: 20 }} />
                         <Box>
                           <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                            {enrollment.student?.fullName || "Unassigned Student"}
+                            {getStudentDisplayName(enrollment.student, "Unassigned Student")}
                           </Typography>
                           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 0.5 }}>
                             {enrollment.student?.admissionNo && (
@@ -179,6 +181,7 @@ function EnrollmentTable({ enrollments = [], onEditClick, onDeleteClick, canMana
                     <TableCell align="right" sx={{ pr: 2 }}>
                       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
                         <Tooltip title="Modify Enrollment" arrow>
+                          <span>
                           <IconButton
                             size="small"
                             disabled={!canManage || enrollmentStatus !== "ACTIVE"}
@@ -187,9 +190,11 @@ function EnrollmentTable({ enrollments = [], onEditClick, onDeleteClick, canMana
                           >
                             <EditOutlinedIcon fontSize="small" />
                           </IconButton>
+                          </span>
                         </Tooltip>
 
                         <Tooltip title="Cancel Enrollment" arrow>
+                          <span>
                           <IconButton
                             size="small"
                             disabled={!canManage || enrollmentStatus !== "ACTIVE"}
@@ -198,6 +203,7 @@ function EnrollmentTable({ enrollments = [], onEditClick, onDeleteClick, canMana
                           >
                             <DeleteOutlineOutlinedIcon fontSize="small" />
                           </IconButton>
+                          </span>
                         </Tooltip>
                       </Box>
                     </TableCell>

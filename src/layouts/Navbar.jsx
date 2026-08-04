@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import AppBar from "@mui/material/AppBar";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
@@ -293,8 +293,8 @@ function Navbar({ currentTab, onLogout, setCurrentTab }) {
         onClose={handleCloseSettings}
         fullWidth
         maxWidth="xs"
-        PaperProps={{
-          sx: { borderRadius: "16px", p: 1 },
+        slotProps={{
+          paper: { sx: { borderRadius: "16px", p: 1 } },
         }}
       >
         <DialogTitle sx={{ fontWeight: 800, pb: 1 }}>

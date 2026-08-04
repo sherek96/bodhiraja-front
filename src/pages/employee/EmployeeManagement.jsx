@@ -7,8 +7,6 @@ import Grid from "@mui/material/Grid";
 import CircularProgress from "@mui/material/CircularProgress";
 import Alert from "@mui/material/Alert";
 import AddIcon from "@mui/icons-material/Add";
-import RefreshIcon from "@mui/icons-material/Refresh";
-import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
 import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 
 // Centralized service gateway connection
@@ -36,14 +34,6 @@ function EmployeeManagement() {
   const [reportEmployees, setReportEmployees] = useState([]);
   const handleFilteredChange = useCallback((rows) => setReportEmployees(rows), []);
 
-  const exportCsv = () => {
-    const escape = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
-    const header = ["Employee No", "Name", "NIC", "Designation", "Teacher Grade", "Phone", "Email", "Status", "Appointment Date"];
-    const rows = reportEmployees.map((employee) => [employee.empNo, employee.fullName, employee.nic, employee.designation?.name, employee.teacherGrade, employee.phonePrimary, employee.email, employee.status, employee.joinDate]);
-    const blob = new Blob([[header, ...rows].map((row) => row.map(escape).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob); const link = document.createElement("a");
-    link.href = url; link.download = `employee-report-${new Date().toISOString().slice(0, 10)}.csv`; link.click(); URL.revokeObjectURL(url);
-  };
   const printReport = () => {
     const report = window.open("", "_blank", "width=1100,height=750");
     if (!report) return;
@@ -121,16 +111,6 @@ function EmployeeManagement() {
     <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
       {/* Top Controls Bar */}
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
-        <Button
-          variant="outlined"
-          startIcon={<RefreshIcon />}
-          onClick={fetchEmployees}
-          disabled={loading}
-          sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}
-        >
-          Reload
-        </Button>
-        <Button variant="outlined" startIcon={<DownloadOutlinedIcon />} onClick={exportCsv} disabled={loading || reportEmployees.length === 0} sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}>CSV Report</Button>
         <Button variant="outlined" startIcon={<PrintOutlinedIcon />} onClick={printReport} disabled={loading || reportEmployees.length === 0} sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}>Print</Button>
 
         <Button

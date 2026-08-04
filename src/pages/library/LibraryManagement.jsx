@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Alert, Box, Button, Card, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import LocalLibraryOutlinedIcon from "@mui/icons-material/LocalLibraryOutlined";
-import RefreshIcon from "@mui/icons-material/Refresh";
 import { EmployeeService, FinanceService, LibraryService, StudentService } from "../../services/api";
 import { useSaveFeedback } from "../../context/SaveFeedbackContext";
 import { useAuth } from "../../context/AuthContext";
@@ -82,10 +81,10 @@ function LibraryManagement() {
     () => book ? LibraryService.updateBook(book.id, payload) : LibraryService.createBook(payload),
     book ? "Book updated successfully." : "Book added successfully.",
   );
-  const saveMember = (payload, member) => runMutation(
-    { title: member ? "Confirm member update" : "Confirm new member", message: member ? `Update membership ${member.membershipNo}?` : "Create a library membership and generate its LIB number?" },
-    () => member ? LibraryService.updateMember(member.id, payload) : LibraryService.createMember(payload),
-    member ? "Library member updated successfully." : "Library member added successfully.",
+  const saveMember = (payload) => runMutation(
+    { title: "Confirm new member", message: "Create a library membership and generate its LIB number?" },
+    () => LibraryService.createMember(payload),
+    "Library member added successfully.",
   );
   const deleteBook = (book) => runMutation(
     { title: "Delete book", message: `Permanently delete “${book.title}”? This will fail if the book has lending history.` },
@@ -115,7 +114,6 @@ function LibraryManagement() {
   return <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
     <LibraryDashboard books={data.books} lendings={data.lendings} />
     <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1.25, flexWrap: "wrap" }}>
-      <Button variant="outlined" startIcon={<RefreshIcon />} onClick={load}>Reload</Button>
       {hasFullAccess && <><Button variant="outlined" startIcon={<AddIcon />} onClick={() => { setCategory({ name: "", description: "" }); setCategoryOpen(true); }}>Category</Button><Button variant="outlined" startIcon={<AddIcon />} onClick={() => openForm("member")}>Member</Button><Button variant="outlined" startIcon={<AddIcon />} onClick={() => openForm("book")}>Book</Button><Button variant="contained" startIcon={<AddIcon />} onClick={() => openForm("issue")} color="secondary">Issue book</Button></>}
     </Box>
     <Card elevation={0} sx={{ p: { xs: 2, md: 3 }, border: "1px solid #edf2f7", borderRadius: "16px" }}>
@@ -123,14 +121,14 @@ function LibraryManagement() {
       {error && <Alert severity="error" variant="filled" sx={{ mb: 2 }}>{error}</Alert>}
       {loading ? <Box sx={{ py: 8, display: "grid", placeItems: "center" }}><CircularProgress color="secondary" /></Box> : <>
         {tab === "books" && <BookTable books={data.books} canManage={hasFullAccess} onView={(item) => setDetail({ type: "book", item })} onEdit={(item) => openForm("book", item)} onDelete={deleteBook} />}
-        {tab === "members" && <MemberTable members={data.members} canManage={hasFullAccess} onView={(item) => setDetail({ type: "member", item })} onEdit={(item) => openForm("member", item)} onStatusChange={changeMemberStatus} />}
+        {tab === "members" && <MemberTable members={data.members} canManage={hasFullAccess} onView={(item) => setDetail({ type: "member", item })} onStatusChange={changeMemberStatus} />}
         {tab === "lendings" && <LendingTable lendings={data.lendings} canManage={hasFullAccess} onView={(item) => setDetail({ type: "lending", item })} onReturn={(item) => openForm("return", item)} />}
         {tab === "overdue" && <LendingTable lendings={data.lendings} overdueOnly canManage={hasFullAccess} onView={(item) => setDetail({ type: "lending", item })} onReturn={(item) => openForm("return", item)} />}
       </>}
     </Card>
 
     {form === "book" && <BookForm open book={selected} categories={data.categories} saving={saving} onClose={() => setForm(null)} onSubmit={saveBook} />}
-    {form === "member" && <MemberForm open member={selected} students={data.students} employees={data.employees} saving={saving} onClose={() => setForm(null)} onSubmit={saveMember} />}
+    {form === "member" && <MemberForm open members={data.members} students={data.students} employees={data.employees} saving={saving} onClose={() => setForm(null)} onSubmit={saveMember} />}
     {form === "issue" && <IssueBookForm open books={data.books} members={data.members} saving={saving} onClose={() => setForm(null)} onSubmit={issueBook} />}
     {form === "return" && <ReturnBookForm open lending={selected} pools={data.pools} incomeCategories={data.incomeCategories} saving={saving} onClose={() => setForm(null)} onSubmit={returnBook} />}
     <LibraryDetailDrawer detail={detail} canManage={hasFullAccess} onClose={() => setDetail(null)} onEdit={(item) => openForm(detail.type, item)} />

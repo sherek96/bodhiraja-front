@@ -12,7 +12,6 @@ import CloseIcon from '@mui/icons-material/Close';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
-import HistoryToggleOffIcon from '@mui/icons-material/HistoryToggleOff';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import BlockIcon from '@mui/icons-material/Block';
 import { getAssetUrl } from '../../services/api';
@@ -36,20 +35,6 @@ const TEACHER_GRADE_LABELS = {
   GRADE_2_II: 'Grade 2-II',
   GRADE_3_I: 'Grade 3-I',
   GRADE_3_II: 'Grade 3-II'
-};
-
-// 3. Helper to parse raw ISO timestamps cleanly for the audit panel
-const formatTimestamp = (isoString) => {
-  if (!isoString) return 'Never';
-  const date = new Date(isoString);
-  return date.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true
-  });
 };
 
 function EmployeeView({ open, onClose, employee, onEditClick, onDeleteClick, canManage = true }) {
@@ -184,29 +169,6 @@ function EmployeeView({ open, onClose, employee, onEditClick, onDeleteClick, can
                 </Box>
               </Box>
             </Box>
-          </Box>
-        </Box>
-
-        <Divider />
-
-        {/* Section 3: Traceability System Logs */}
-        <Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-            <HistoryToggleOffIcon color="primary" sx={{ fontSize: 20 }} />
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-              System Traceability Trail
-            </Typography>
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, pl: 4, bgcolor: '#f8fafc', p: 2, borderRadius: '12px' }}>
-            <Typography variant="caption" color="text.secondary" display="block">
-              <strong>Authorized Author:</strong> {employee.createdBy || 'System Seed'}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" display="block">
-              <strong>Created Timestamp:</strong> {formatTimestamp(employee.createdAt)}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" display="block">
-              <strong>Last Mutated Event:</strong> {formatTimestamp(employee.updatedAt)}
-            </Typography>
           </Box>
         </Box>
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -6,7 +6,9 @@ import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
 import Alert from "@mui/material/Alert";
 import AddIcon from "@mui/icons-material/Add";
-import RefreshIcon from "@mui/icons-material/Refresh";
+import TextField from "@mui/material/TextField";
+import MenuItem from "@mui/material/MenuItem";
+import Chip from "@mui/material/Chip";
 
 // Centralized service gateway connection
 import { ClassroomService, AcademicYearService, StudentService } from "../../services/api";
@@ -26,7 +28,8 @@ function ClassroomManagement() {
   const hasFullAccess = canManage(user?.roles, "Classrooms");
   // 1. Relational Framework & Dataset States
   const [classrooms, setClassrooms] = useState([]);
-  const [activeYear, setActiveYear] = useState(null);
+  const [academicYears, setAcademicYears] = useState([]);
+  const [workspaceYear, setWorkspaceYear] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -36,20 +39,24 @@ function ClassroomManagement() {
   const [rosterClassroom, setRosterClassroom] = useState(null);
   const [studentProfile, setStudentProfile] = useState(null);
 
-  // 3. Service Pipeline: Resolve active cycle timeline context before loading rooms
-  const loadClassroomWorkspace = async () => {
+  // Planned years are valid setup workspaces even before the first year is activated.
+  const loadClassroomWorkspace = async (preferredYearId = workspaceYear?.id) => {
     setLoading(true);
     setError(null);
     try {
-      // Fetch current system timeline context first
-      const currentYear = await AcademicYearService.getByActive();
-      if (!currentYear) {
-        throw new Error("No active academic year configuration detected. Please initialize a timeline profile first.");
+      const years = (await AcademicYearService.getSummaries()) || [];
+      setAcademicYears(years);
+      const selectedYear = years.find((year) => year.id === preferredYearId)
+        || years.find((year) => year.status === "CURRENT")
+        || years.find((year) => year.status === "PLANNED")
+        || years[0]
+        || null;
+      setWorkspaceYear(selectedYear);
+      if (!selectedYear) {
+        setClassrooms([]);
+        return;
       }
-      setActiveYear(currentYear);
-
-      // Secure target list subset using the newly resolved ID parameter
-      const data = await ClassroomService.getByYear(currentYear.id);
+      const data = await ClassroomService.getByYear(selectedYear.id);
       setClassrooms(data || []);
     } catch (err) {
       console.error("Classroom environment initialization failure:", err);
@@ -63,7 +70,24 @@ function ClassroomManagement() {
 
   useEffect(() => {
     loadClassroomWorkspace();
+    // The initial workspace is resolved from the available academic years.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleYearChange = async (yearId) => {
+    const selectedYear = academicYears.find((year) => year.id === Number(yearId));
+    if (!selectedYear) return;
+    setWorkspaceYear(selectedYear);
+    setLoading(true);
+    setError(null);
+    try {
+      setClassrooms((await ClassroomService.getByYear(selectedYear.id)) || []);
+    } catch (err) {
+      setError(err.message || "Unable to load classrooms for the selected academic year.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // 4. TRANSACTION PIPELINE: Secure Container Purging
   const handleDeleteClassroom = async (classroom) => {
@@ -98,20 +122,10 @@ function ClassroomManagement() {
       {/* TOP CONTROLS BAR */}
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
         <Button
-          variant="outlined"
-          startIcon={<RefreshIcon />}
-          onClick={loadClassroomWorkspace}
-          disabled={loading}
-          sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}
-        >
-          Reload
-        </Button>
-
-        <Button
           variant="contained"
           disableElevation
           startIcon={<AddIcon />}
-          disabled={!hasFullAccess}
+          disabled={!hasFullAccess || workspaceYear?.status !== "PLANNED"}
           onClick={(e) => {
             e.currentTarget.blur(); // Fixes the background aria-hidden focus trap bug completely
             setSelectedClassroom(null);
@@ -144,16 +158,28 @@ function ClassroomManagement() {
           bgcolor: "white",
         }}
       >
-        <Box sx={{ mb: 3 }}>
+        <Box sx={{ mb: 3, display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, flexWrap: "wrap" }}>
+          <Box>
           <Typography variant="h6" sx={{ fontWeight: 700 }}>
             Institutional Classroom Inventory
           </Typography>
-          {activeYear && (
+          {workspaceYear && (
             <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500, mt: 0.5 }}>
-              Filtering active container allocations for target cycle: <strong style={{ color: "#f2994a" }}>{activeYear.name}</strong>
+              Viewing classroom allocations for <strong>{workspaceYear.name}</strong>. Create and edit classrooms while the year is Planned.
             </Typography>
           )}
+          </Box>
+          {academicYears.length > 0 && <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <TextField select label="Academic Year" size="small" value={workspaceYear?.id || ""}
+              onChange={(event) => handleYearChange(event.target.value)} sx={{ minWidth: 220 }}>
+              {academicYears.map((year) => <MenuItem key={year.id} value={year.id}>{year.name}</MenuItem>)}
+            </TextField>
+            {workspaceYear && <Chip label={workspaceYear.status} size="small" color={workspaceYear.status === "CURRENT" ? "success" : "default"} />}
+          </Box>}
         </Box>
+
+        {!loading && !academicYears.length && <Alert severity="info">Create a planned academic year before configuring classrooms.</Alert>}
+        {!loading && workspaceYear && workspaceYear.status !== "PLANNED" && <Alert severity="info" sx={{ mb: 2 }}>This academic year is {workspaceYear.status.toLowerCase()} and read-only for classroom structure. Select a Planned year to add or edit classrooms.</Alert>}
 
         {loading && (
           <Box
@@ -181,7 +207,7 @@ function ClassroomManagement() {
           </Box>
         )}
 
-        {!loading && !error && (
+        {!loading && !error && academicYears.length > 0 && (
           <ClassroomTable
             classrooms={classrooms}
             onViewClick={setRosterClassroom}
@@ -200,7 +226,7 @@ function ClassroomManagement() {
           setSelectedClassroom(null);
         }}
         selectedClassroom={selectedClassroom}
-        activeYear={activeYear}
+        activeYear={workspaceYear}
         classrooms={classrooms}
         onSaveSuccess={loadClassroomWorkspace}
       />

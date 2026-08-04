@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -175,6 +175,7 @@ function SubjectTable({ subjects = [], onEditClick, onDeleteClick, canManage = t
                   <TableCell align="right" sx={{ py: 2, pr: 2 }}>
                     <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
                       <Tooltip title="Modify Specification" arrow>
+                        <span>
                         <IconButton
                           size="small"
                           disabled={!canManage || row.status === "ARCHIVED"}
@@ -186,9 +187,11 @@ function SubjectTable({ subjects = [], onEditClick, onDeleteClick, canManage = t
                         >
                           <EditOutlinedIcon fontSize="small" />
                         </IconButton>
+                        </span>
                       </Tooltip>
 
                       <Tooltip title={row.status === "ARCHIVED" ? "Already archived" : "Archive Subject"} arrow>
+                        <span>
                         <IconButton
                           size="small"
                           disabled={!canManage || row.status === "ARCHIVED"}
@@ -200,6 +203,7 @@ function SubjectTable({ subjects = [], onEditClick, onDeleteClick, canManage = t
                         >
                           <DeleteOutlineOutlinedIcon fontSize="small" />
                         </IconButton>
+                        </span>
                       </Tooltip>
                     </Box>
                   </TableCell>

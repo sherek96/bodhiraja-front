@@ -34,6 +34,11 @@ async function client(endpoint, { body, ...customConfig } = {}) {
 
   try {
     const response = await fetch(`${BASE_URL}${endpoint}`, config);
+
+    if (response.status === 401) {
+      localStorage.removeItem('token');
+      window.dispatchEvent(new Event('auth:expired'));
+    }
     
     // Handle structural delete strings or empty responses gracefully
     if (response.status === 204 || response.headers.get("content-length") === "0") {
@@ -77,6 +82,10 @@ async function uploadProfilePicture(resource, id, file) {
     headers: getAuthHeader(),
     body: formData,
   });
+  if (response.status === 401) {
+    localStorage.removeItem('token');
+    window.dispatchEvent(new Event('auth:expired'));
+  }
   const responseText = await response.text();
   if (!response.ok) throw new Error(responseText || "Profile picture upload failed");
   return responseText ? JSON.parse(responseText) : null;
@@ -115,6 +124,11 @@ export const StudentService = {
   getStatuses: () => client("/enums/student-statuses"),
   getStudentTypes: () => client("/enums/student-types"),
   getGuardianRelationships: () => client("/enums/guardian-relationships"),
+};
+
+export const StudentAdmissionService = {
+  getContext: () => client("/student-admissions/context"),
+  admit: (data) => client("/student-admissions", { body: data, method: "POST" }),
 };
 
 export const GuardianService = {
@@ -156,10 +170,7 @@ export const AcademicYearService = {
   getByActive: ()=> client("/academic-years/active"),
   activate: (id) => client(`/academic-years/${id}/activate`, { method: "POST" }),
   close: (id, force = false) => client(`/academic-years/${id}/close?force=${force}`, { method: "POST" }),
-  archive: (id) => client(`/academic-years/${id}/archive`, { method: "POST" }),
-  copyStructure: (sourceId, targetAcademicYearId) => client(`/academic-years/${sourceId}/copy-structure`, {
-    body: { targetAcademicYearId }, method: "POST"
-  })
+  archive: (id) => client(`/academic-years/${id}/archive`, { method: "POST" })
 }
 
 export const SubjectService = {
@@ -193,12 +204,15 @@ export const EnrollmentService = {
 }
 
 export const PromotionService = {
+  getPendingCount: () => client("/promotions/pending/count"),
   promoteBatch: (data) => client("/promotions/batch", { body: data, method: "POST" }),
   getStudentHistory: (studentId) => client(`/promotions/student/${studentId}`),
   getClassroomHistory: (classroomId) => client(`/promotions/classroom/${classroomId}`),
 }
 
 export const AttendanceService = {
+  getDashboardSummary: (from, to) =>
+    client(`/attendances/dashboard?from=${from}&to=${to}`),
   getByClassroomAndDate: (classroomId, date) =>
     client(`/attendances/classroom/${classroomId}?date=${date}`),
   saveSheet: (classroomId, records, confirmHistoricalEdit = false) =>
@@ -224,9 +238,8 @@ export const ReportCardService = {
 export const EventService = {
   getAll: () => client("/events"),
   create: (data) => client("/events", { body: data, method: "POST" }),
-  updateStatus: (eventId, statusId) => client(`/events/${eventId}/status/${statusId}`, { method: "PUT" }),
   getCategories: () => client("/event-categories"),
-  getStatuses: () => client("/event-statuses"),
+  createCategory: (data) => client("/event-categories", { body: data, method: "POST" }),
 }
 
 export const FinanceService = {
@@ -236,9 +249,10 @@ export const FinanceService = {
   createIncome: (data) => client("/incomes", { body: data, method: "POST" }),
   getExpenses: () => client("/expenses"),
   createExpense: (data) => client("/expenses", { body: data, method: "POST" }),
-  getDonors: () => client("/donors"),
   getIncomeCategories: () => client("/income-categories"),
+  createIncomeCategory: (data) => client("/income-categories", { body: data, method: "POST" }),
   getExpenseCategories: () => client("/expense-categories"),
+  createExpenseCategory: (data) => client("/expense-categories", { body: data, method: "POST" }),
 }
 
 export const LibraryService = {

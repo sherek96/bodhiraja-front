@@ -105,6 +105,27 @@ function ReportCardManagement() {
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <style>{`
+        @page { size: A4 portrait; margin: 12mm; }
+        @media print {
+          html, body { background: white !important; }
+          body * { visibility: hidden !important; }
+          #report-card, #report-card * { visibility: visible !important; }
+          #report-card {
+            position: absolute !important;
+            inset: 0 auto auto 0 !important;
+            width: 100% !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            overflow: visible !important;
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
+          }
+          #report-card .report-card-no-print { display: none !important; }
+          #report-card table { break-inside: avoid; }
+        }
+      `}</style>
       <Card elevation={0} sx={{ p: 3, border: "1px solid #edf2f7", borderRadius: "16px", bgcolor: "white" }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
           <DescriptionOutlinedIcon sx={{ color: "secondary.main" }} />
@@ -164,7 +185,7 @@ function ReportCardManagement() {
               <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.25 }}>Academic Performance Report</Typography>
               <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.72)", mt: 0.5 }}>Term {reportCard.termNumber} student report card</Typography>
             </Box>
-            <Button variant="outlined" startIcon={<PrintOutlinedIcon />} onClick={() => window.print()} sx={{ alignSelf: "center", borderColor: "rgba(255,255,255,0.45)", color: "white", borderRadius: "10px", textTransform: "none", fontWeight: 700, "&:hover": { borderColor: "white", bgcolor: "rgba(255,255,255,0.08)" } }}>Print</Button>
+            <Button className="report-card-no-print" variant="outlined" startIcon={<PrintOutlinedIcon />} onClick={() => window.print()} sx={{ alignSelf: "center", borderColor: "rgba(255,255,255,0.45)", color: "white", borderRadius: "10px", textTransform: "none", fontWeight: 700, "&:hover": { borderColor: "white", bgcolor: "rgba(255,255,255,0.08)" } }}>Print</Button>
           </Box>
 
           <Box sx={{ p: { xs: 3, md: 4 } }}>

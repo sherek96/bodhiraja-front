@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
+import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import ArrowOutwardRoundedIcon from "@mui/icons-material/ArrowOutwardRounded";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
-import EmojiEventsOutlinedIcon from "@mui/icons-material/EmojiEventsOutlined";
+import ErrorOutlineRoundedIcon from "@mui/icons-material/ErrorOutlineRounded";
+import TaskAltRoundedIcon from "@mui/icons-material/TaskAltRounded";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
 import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
-import { EmployeeService, EventService, FinanceService, StudentService } from "../../services/api";
+import { AcademicYearService, AttendanceService, EmployeeService, EnrollmentService, EventService, FinanceService, LibraryService, PromotionService, StudentService } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { canAccess } from "../../security/accessControl";
 
@@ -22,9 +24,25 @@ const shortDate = (value) => {
   return date && !Number.isNaN(date) ? date.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "Date pending";
 };
 
-function Dashboard() {
+const isoDate = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const currentWeek = () => {
+  const today = new Date();
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - (today.getDay() === 0 ? 6 : today.getDay() - 1));
+  const friday = new Date(monday);
+  friday.setDate(monday.getDate() + 4);
+  return { from: isoDate(monday), to: isoDate(friday) };
+};
+
+function Dashboard({ onNavigate }) {
   const { user } = useAuth();
-  const [data, setData] = useState({ students: [], employees: [], events: [], incomes: [], expenses: [] });
+  const [data, setData] = useState({ students: [], employees: [], events: [], incomes: [], expenses: [], pools: [], attendance: null, lendings: [], enrollments: [], pendingPromotions: 0, academicYears: [], academicYearsLoaded: false });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -36,11 +54,21 @@ function Dashboard() {
         canAccess(user?.roles, "Events") ? EventService.getAll() : Promise.resolve([]),
         canAccess(user?.roles, "Finance") ? FinanceService.getIncomes() : Promise.resolve([]),
         canAccess(user?.roles, "Finance") ? FinanceService.getExpenses() : Promise.resolve([]),
+        canAccess(user?.roles, "Finance") ? FinanceService.getPools() : Promise.resolve([]),
+        canAccess(user?.roles, "Attendance")
+          ? AttendanceService.getDashboardSummary(currentWeek().from, currentWeek().to)
+          : Promise.resolve(null),
+        canAccess(user?.roles, "Library") ? LibraryService.getLendings() : Promise.resolve([]),
+        canAccess(user?.roles, "Enrollments") ? EnrollmentService.getAll() : Promise.resolve([]),
+        canAccess(user?.roles, "Promotions") ? PromotionService.getPendingCount() : Promise.resolve(0),
+        canAccess(user?.roles, "Academic Years") ? AcademicYearService.getAll() : Promise.resolve([]),
       ];
       const results = await Promise.allSettled(requests);
       if (!active) return;
       const value = (index) => results[index].status === "fulfilled" && Array.isArray(results[index].value) ? results[index].value : [];
-      setData({ students: value(0), employees: value(1), events: value(2), incomes: value(3), expenses: value(4) });
+      const attendance = results[6].status === "fulfilled" ? results[6].value : null;
+      const pendingPromotions = results[9].status === "fulfilled" ? Number(results[9].value || 0) : 0;
+      setData({ students: value(0), employees: value(1), events: value(2), incomes: value(3), expenses: value(4), pools: value(5), attendance, lendings: value(7), enrollments: value(8), pendingPromotions, academicYears: value(10), academicYearsLoaded: results[10].status === "fulfilled" && canAccess(user?.roles, "Academic Years") });
       setLoading(false);
     };
     load();
@@ -52,12 +80,36 @@ function Dashboard() {
     const teachers = data.employees.filter((employee) => /teacher/i.test(employee.designation?.name || "")).length;
     const income = data.incomes.reduce((total, item) => total + Number(item.amount || 0), 0);
     const expenses = data.expenses.reduce((total, item) => total + Number(item.amount || 0), 0);
-    return { activeStudents, teachers, staff: data.employees.length, income, expenses };
+    const balance = data.pools.reduce((total, pool) => total + Number(pool.currentBalance || 0), 0);
+    return { activeStudents, teachers, staff: data.employees.length, income, expenses, balance };
   }, [data]);
 
   const upcomingEvents = useMemo(() => [...data.events]
     .filter((event) => !event.startDate || toDate(event.startDate) >= new Date(new Date().setHours(0, 0, 0, 0)))
     .sort((a, b) => toDate(a.startDate) - toDate(b.startDate)).slice(0, 4), [data.events]);
+
+  const actionItems = useMemo(() => {
+    const items = [];
+    const missingAttendance = data.attendance?.missingClassrooms?.length || 0;
+    if (missingAttendance > 0) items.push({ severity: "error", module: "Attendance", text: `${missingAttendance} classroom${missingAttendance === 1 ? " has" : "s have"} not submitted today's attendance` });
+
+    const overdueLoans = data.lendings.filter((loan) => loan.status === "OVERDUE").length;
+    if (overdueLoans > 0) items.push({ severity: "error", module: "Library", text: `${overdueLoans} library loan${overdueLoans === 1 ? " is" : "s are"} overdue` });
+
+    if (canAccess(user?.roles, "Enrollments")) {
+      const enrolledStudentIds = new Set(data.enrollments.filter((enrollment) => enrollment.status === "ACTIVE" && enrollment.isActive !== false).map((enrollment) => enrollment.student?.id));
+      const withoutEnrollment = data.students.filter((student) => student.status === "ACTIVE" && !enrolledStudentIds.has(student.id)).length;
+      if (withoutEnrollment > 0) items.push({ severity: "warning", module: "Enrollments", text: `${withoutEnrollment} active student${withoutEnrollment === 1 ? " has" : "s have"} no active enrollment` });
+    }
+
+    if (data.pendingPromotions > 0) items.push({ severity: "warning", module: "Promotions", text: `${data.pendingPromotions} student${data.pendingPromotions === 1 ? " is" : "s are"} awaiting a promotion decision` });
+
+    const depletedPools = data.pools.filter((pool) => Number(pool.currentBalance || 0) <= 0).length;
+    if (depletedPools > 0) items.push({ severity: "warning", module: "Finance", text: `${depletedPools} funding pool${depletedPools === 1 ? " has" : "s have"} no remaining balance` });
+
+    if (data.academicYearsLoaded && !data.academicYears.some((year) => year.status === "CURRENT" || year.isCurrent === true)) items.push({ severity: "error", module: "Academic Years", text: "No current academic year has been established" });
+    return items;
+  }, [data, user?.roles]);
 
   return (
     <Box sx={{ maxWidth: 1500, mx: "auto" }}>
@@ -73,9 +125,9 @@ function Dashboard() {
               <MetricCard label="Upcoming events" value={data.events.length} icon={<EventOutlinedIcon />} tone="blue" />
 
               <Grid size={{ xs: 12, md: 4 }}><StudentSplit students={data.students} /></Grid>
-              <Grid size={{ xs: 12, md: 8 }}><FinanceTrend income={metrics.income} expenses={metrics.expenses} /></Grid>
-              <Grid size={{ xs: 12, md: 5 }}><AttendancePreview /></Grid>
-              <Grid size={{ xs: 12, md: 7 }}><ActivityPanel events={upcomingEvents} /></Grid>
+              <Grid size={{ xs: 12, md: 8 }}><FinanceTrend income={metrics.income} expenses={metrics.expenses} balance={metrics.balance} /></Grid>
+              <Grid size={{ xs: 12, md: 5 }}><AttendancePreview summary={data.attendance} onOpen={canAccess(user?.roles, "Attendance") ? () => onNavigate?.("Attendance") : null} /></Grid>
+              <Grid size={{ xs: 12, md: 7 }}><ActionRequiredPanel items={actionItems} onNavigate={onNavigate} /></Grid>
             </Grid>
           </Grid>
 
@@ -110,24 +162,57 @@ function StudentSplit({ students }) {
   </Card>;
 }
 
-function FinanceTrend({ income, expenses }) {
-  return <Card sx={{ p: 2.5, height: "100%" }}><PanelTitle title="Finance overview" action="This year" />
-    <Box sx={{ display: "flex", gap: 2, mt: 1.5 }}><Legend label="Income" value={money(income)} color="secondary.main" /><Legend label="Expenses" value={money(expenses)} color="primary.main" /></Box>
-    <Box sx={{ height: 152, mt: 1.5, position: "relative", overflow: "hidden" }}>
-      {[25, 50, 75].map((top) => <Box key={top} sx={{ position: "absolute", top: `${top}%`, left: 0, right: 0, borderTop: "1px solid #edf2fb" }} />)}
-      <svg viewBox="0 0 600 160" preserveAspectRatio="none" width="100%" height="100%" aria-label="Income and expense trend"><defs><linearGradient id="incomeFill" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#ffc857" stopOpacity=".28"/><stop offset="1" stopColor="#ffc857" stopOpacity="0"/></linearGradient></defs><path d="M0 128 C55 84 90 95 140 110 S225 62 280 92 S366 42 420 79 S515 74 600 18 L600 160 L0 160Z" fill="url(#incomeFill)"/><path d="M0 128 C55 84 90 95 140 110 S225 62 280 92 S366 42 420 79 S515 74 600 18" fill="none" stroke="#ffc857" strokeWidth="4"/><path d="M0 140 C55 120 90 90 140 123 S225 80 280 111 S366 65 420 103 S515 122 600 59" fill="none" stroke="#1267e8" strokeWidth="4"/></svg>
+function FinanceTrend({ income, expenses, balance }) {
+  const values = [
+    { label: "Income", value: income, color: "#ffc857" },
+    { label: "Expenses", value: expenses, color: "#1267e8" },
+    { label: "Remaining", value: balance, color: "#2e7d32" },
+  ];
+  const maximum = Math.max(...values.map((item) => item.value), 1);
+  return <Card sx={{ p: 2.5, height: "100%" }}><PanelTitle title="Finance overview" action="Current totals" />
+    <Box sx={{ display: "flex", gap: { xs: 1.5, sm: 3 }, mt: 1.5, flexWrap: "wrap" }}>{values.map((item) => <Legend key={item.label} label={item.label} value={money(item.value)} color={item.color} />)}</Box>
+    <Box sx={{ height: 152, mt: 1.5, display: "flex", alignItems: "flex-end", justifyContent: "space-around", gap: 2, borderBottom: "1px solid #dce5f2", backgroundImage: "linear-gradient(to bottom, transparent 24%, #edf2fb 25%, transparent 26%, transparent 49%, #edf2fb 50%, transparent 51%, transparent 74%, #edf2fb 75%, transparent 76%)" }} aria-label="Current income, expenses, and remaining balance chart">
+      {values.map((item) => <Box key={item.label} sx={{ width: "25%", maxWidth: 92, textAlign: "center" }}><Typography variant="caption" sx={{ fontWeight: 800, color: "text.secondary" }}>{money(item.value)}</Typography><Box sx={{ height: item.value > 0 ? Math.max(6, Math.round((item.value / maximum) * 112)) : 2, bgcolor: item.color, borderRadius: "8px 8px 2px 2px", mt: 0.5, transition: "height .3s ease" }} /><Typography variant="caption" color="text.secondary">{item.label}</Typography></Box>)}
     </Box>
   </Card>;
 }
 
-function AttendancePreview() {
-  const values = [72, 64, 70, 58, 74];
-  return <Card sx={{ p: 2.5, height: "100%" }}><PanelTitle title="Attendance" action="Weekly" /><Box sx={{ display: "flex", height: 158, mt: 2, gap: 2, alignItems: "end", justifyContent: "space-around" }}>{values.map((value, index) => <Box key={value} sx={{ textAlign: "center", flex: 1 }}><Box sx={{ height: 118, bgcolor: "#edf3ff", borderRadius: 4, display: "flex", alignItems: "end", overflow: "hidden" }}><Box sx={{ height: `${value}%`, width: "100%", background: "linear-gradient(#1267e8 0 27%, #ffc857 27% 100%)", borderRadius: 4 }} /></Box><Typography variant="caption" color="text.secondary">{["Mon", "Tue", "Wed", "Thu", "Fri"][index]}</Typography></Box>)}</Box></Card>;
+function AttendancePreview({ summary, onOpen }) {
+  const days = summary?.days || [];
+  const hasRecords = days.some((day) => day.recorded);
+  return <Card sx={{ p: 2.5, height: "100%", display: "flex", flexDirection: "column" }}>
+    <PanelTitle title="Attendance this week" action={hasRecords ? `${summary.weeklyPercentage}%` : "No records"} />
+    <Box sx={{ display: "flex", height: 126, mt: 1.5, gap: 1.2, alignItems: "end", justifyContent: "space-around" }}>
+      {days.map((day) => {
+        const total = day.present + day.absent;
+        const presentHeight = total ? (day.present / total) * 100 : 0;
+        return <Box key={day.date} sx={{ textAlign: "center", flex: 1, minWidth: 0 }}>
+          <Typography variant="caption" sx={{ fontWeight: 800 }}>{day.recorded ? `${day.percentage}%` : "—"}</Typography>
+          <Box title={day.recorded ? `${day.present} present, ${day.absent} absent` : "Attendance not recorded"} sx={{ height: 82, bgcolor: "#edf1f5", borderRadius: 2.5, display: "flex", flexDirection: "column", justifyContent: "flex-end", overflow: "hidden", mt: .35 }}>
+            {day.recorded && <><Box sx={{ height: `${100 - presentHeight}%`, bgcolor: "#e75a5a" }} /><Box sx={{ height: `${presentHeight}%`, bgcolor: "#39a96b" }} /></>}
+          </Box>
+          <Typography variant="caption" color="text.secondary">{new Date(`${day.date}T00:00:00`).toLocaleDateString("en-US", { weekday: "short" })}</Typography>
+        </Box>;
+      })}
+    </Box>
+    <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1.5, mt: 1.5, pt: 1.25, borderTop: "1px solid #edf2f7" }}>
+      <Box><Typography variant="caption" color="text.secondary">Today</Typography><Typography variant="body2" fontWeight={800}>{summary ? `${summary.todayPresent} present · ${summary.todayAbsent} absent` : "Unavailable"}</Typography></Box>
+      <Box sx={{ textAlign: "right" }}><Typography variant="caption" color="text.secondary">Classrooms recorded</Typography><Typography variant="body2" fontWeight={800}>{summary ? `${summary.submittedClassrooms} of ${summary.expectedClassrooms}` : "—"}</Typography></Box>
+    </Box>
+    {summary?.missingClassrooms?.length > 0 && <Typography variant="caption" color="error.main" sx={{ mt: 1 }} title={summary.missingClassrooms.join(", ")}>{summary.missingClassrooms.length} classroom{summary.missingClassrooms.length === 1 ? " has" : "s have"} not submitted attendance today.</Typography>}
+    {onOpen && <Button size="small" onClick={onOpen} sx={{ alignSelf: "flex-start", mt: "auto", px: 0 }}>Open attendance</Button>}
+  </Card>;
 }
 
-function ActivityPanel({ events }) {
-  return <Card sx={{ p: 2.5, height: "100%" }}><PanelTitle title="Latest activity" action="Live" />
-    <Box sx={{ mt: 1.5 }}>{events.length ? events.slice(0, 3).map((event, index) => <Box key={event.id} sx={{ display: "flex", gap: 1.5, py: 1.1, borderBottom: index === events.length - 1 ? "none" : "1px solid #edf2fb" }}><Box sx={{ width: 38, height: 38, borderRadius: "10px", bgcolor: index % 2 ? "secondary.main" : "primary.main", color: index % 2 ? "text.primary" : "#fff", display: "grid", placeItems: "center", flexShrink: 0 }}><EmojiEventsOutlinedIcon fontSize="small" /></Box><Box sx={{ minWidth: 0, flexGrow: 1 }}><Typography variant="body2" sx={{ fontWeight: 800 }} noWrap>{event.name}</Typography><Typography variant="caption" color="text.secondary">{event.eventCategory?.name || "Institution event"}</Typography></Box><Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>{shortDate(event.startDate)}</Typography></Box>) : <Typography color="text.secondary" sx={{ py: 5, textAlign: "center" }}>No recent activities yet.</Typography>}</Box>
+function ActionRequiredPanel({ items, onNavigate }) {
+  return <Card sx={{ p: 2.5, height: "100%" }}><PanelTitle title="Action required" action={items.length ? `${items.length} item${items.length === 1 ? "" : "s"}` : "All clear"} />
+    {items.length ? <Box sx={{ mt: 1.25 }}>{items.map((item, index) => {
+      const error = item.severity === "error";
+      return <Box component="button" type="button" key={`${item.module}-${item.text}`} onClick={() => onNavigate?.(item.module)} sx={{ width: "100%", border: 0, bgcolor: "transparent", display: "flex", alignItems: "center", gap: 1.25, px: .5, py: 1.1, borderBottom: index === items.length - 1 ? "none" : "1px solid #edf2f7", textAlign: "left", cursor: "pointer", borderRadius: 1.5, "&:hover": { bgcolor: "#f8fafc" } }}>
+        <Box sx={{ width: 34, height: 34, borderRadius: "10px", display: "grid", placeItems: "center", flexShrink: 0, bgcolor: error ? "#ffebee" : "#fff7df", color: error ? "#d32f2f" : "#9a6700" }}><ErrorOutlineRoundedIcon fontSize="small" /></Box>
+        <Typography variant="body2" sx={{ fontWeight: 750, flexGrow: 1, color: "text.primary" }}>{item.text}</Typography><ArrowOutwardRoundedIcon sx={{ fontSize: 18, color: "text.secondary" }} />
+      </Box>;
+    })}</Box> : <Box sx={{ minHeight: 160, display: "grid", placeItems: "center", textAlign: "center" }}><Box><TaskAltRoundedIcon sx={{ fontSize: 42, color: "success.main" }} /><Typography fontWeight={800}>Nothing needs attention</Typography><Typography variant="caption" color="text.secondary">All monitored areas are clear.</Typography></Box></Box>}
   </Card>;
 }
 
