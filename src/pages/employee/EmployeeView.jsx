@@ -15,6 +15,7 @@ import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import BlockIcon from '@mui/icons-material/Block';
 import { getAssetUrl } from '../../services/api';
+import { formatPersonName } from '../../utils/formatters';
 
 const drawerWidth = 440; // Spaciously sized for detail grids
 
@@ -85,7 +86,7 @@ function EmployeeView({ open, onClose, employee, onEditClick, onDeleteClick, can
             {employee.fullName ? employee.fullName.charAt(0).toUpperCase() : 'E'}
           </Avatar>
           <Typography variant="h6" sx={{ fontWeight: 800, color: 'primary.main', lineHeight: 1.2 }}>
-            {employee.title ? `${employee.title}. ` : ''}{employee.fullName}
+            {formatPersonName(employee)}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500, mt: 0.5 }}>
             {employee.designation?.name || 'Unassigned Position'}

@@ -20,6 +20,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import BlockIcon from '@mui/icons-material/Block';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import { formatPersonName } from '../../utils/formatters';
 
 const drawerWidth = 440;
 
@@ -89,7 +90,7 @@ function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, onS
             {guardian.fullName ? guardian.fullName.charAt(0).toUpperCase() : 'G'}
           </Avatar>
           <Typography variant="h6" sx={{ fontWeight: 800, color: 'primary.main', lineHeight: 1.2, textTransform: 'capitalize' }}>
-            {guardian.title ? `${guardian.title}. ` : ''}{guardian.fullName}
+            {formatPersonName(guardian)}
           </Typography>
           <Chip
             label={currentStatus.label}

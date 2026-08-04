@@ -1,6 +1,11 @@
 export const formatDecimal = (value, decimals = 2, fallback = "—") =>
   value === null || value === undefined ? fallback : Number(value).toFixed(decimals);
 
+export const formatPersonName = (person, fallback = "—") => {
+  if (!person?.fullName) return fallback;
+  return `${person.title ? `${person.title}. ` : ""}${person.fullName}`;
+};
+
 export const todayIso = () => {
   const today = new Date();
   const year = today.getFullYear();
