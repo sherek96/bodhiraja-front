@@ -17,6 +17,7 @@ import Avatar from "@mui/material/Avatar";
 import Button from "@mui/material/Button";
 import MenuItem from "@mui/material/MenuItem";
 import { getAssetUrl } from "../../services/api";
+import { getStudentDisplayName } from "../../utils/studentNames";
 
 // Premium Modern Icons
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
@@ -42,10 +43,6 @@ function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage 
   const [statusFilter, setStatusFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [guardianFilter, setGuardianFilter] = useState("");
-  const [joinDateFrom, setJoinDateFrom] = useState("");
-  const [joinDateTo, setJoinDateTo] = useState("");
-  const [orderBy, setOrderBy] = useState("admissionNo");
-  const [order, setOrder] = useState("asc");
 
   // Reset page marker back to 0 whenever the administrator filters records
   const handleSearchChange = (event) => {
@@ -65,17 +62,15 @@ function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage 
   // ==========================================
   useEffect(() => {
     const timer = window.setTimeout(() => onQueryChange({ search: searchQuery.trim(), status: statusFilter, type: typeFilter,
-      guardianId: guardianFilter, admittedFrom: joinDateFrom, admittedTo: joinDateTo, sort: `${orderBy},${order}` }), 300);
+      guardianId: guardianFilter }), 300);
     return () => window.clearTimeout(timer);
-  }, [searchQuery, statusFilter, typeFilter, guardianFilter, joinDateFrom, joinDateTo, orderBy, order, onQueryChange]);
+  }, [searchQuery, statusFilter, typeFilter, guardianFilter, onQueryChange]);
 
   const clearFilters = () => {
     setSearchQuery("");
     setStatusFilter("");
     setTypeFilter("");
     setGuardianFilter("");
-    setJoinDateFrom("");
-    setJoinDateTo("");
   };
 
   // ==========================================
@@ -124,19 +119,6 @@ function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage 
         <TextField select label="Guardian" size="small" value={guardianFilter} onChange={(event) => setGuardianFilter(event.target.value)} sx={{ minWidth: 180 }}>
           <MenuItem value="">All guardians</MenuItem>
           {guardianOptions.map((guardian) => <MenuItem key={guardian.id} value={String(guardian.id)}>{guardian.fullName}</MenuItem>)}
-        </TextField>
-        <TextField label="Admission from" type="date" size="small" value={joinDateFrom} onChange={(event) => setJoinDateFrom(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-        <TextField label="Admission to" type="date" size="small" value={joinDateTo} onChange={(event) => setJoinDateTo(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-        <TextField select label="Sort by" size="small" value={orderBy} onChange={(event) => setOrderBy(event.target.value)} sx={{ minWidth: 155 }}>
-          <MenuItem value="admissionNo">Admission number</MenuItem>
-          <MenuItem value="fullName">Name</MenuItem>
-          <MenuItem value="joinDate">Admission date</MenuItem>
-          <MenuItem value="studentType">Student type</MenuItem>
-          <MenuItem value="status">Status</MenuItem>
-        </TextField>
-        <TextField select label="Direction" size="small" value={order} onChange={(event) => setOrder(event.target.value)} sx={{ minWidth: 125 }}>
-          <MenuItem value="asc">Ascending</MenuItem>
-          <MenuItem value="desc">Descending</MenuItem>
         </TextField>
         <Button variant="text" onClick={clearFilters}>Clear filters</Button>
       </Box>
@@ -202,17 +184,12 @@ function StudentTable({ students = [], totalElements = 0, page = 0, rowsPerPage 
                     <TableCell sx={{ py: 2 }}>
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
                         <Avatar src={getAssetUrl(row.profilePicture) || undefined} sx={{ width: 38, height: 38, bgcolor: "secondary.main", fontSize: 15 }}>
-                          {(row.studentType === "MONK" ? row.ordinationName : row.fullName)?.charAt(0)?.toUpperCase() || "S"}
+                          {getStudentDisplayName(row, "S").charAt(0).toUpperCase()}
                         </Avatar>
                         <Box sx={{ display: "flex", flexDirection: "column" }}>
                         <Typography variant="body2" sx={{ fontWeight: 600, color: "primary.main", textTransform: "capitalize" }}>
-                          {row.studentType === "MONK" ? row.ordinationName || row.fullName : row.fullName}
+                          {getStudentDisplayName(row)}
                         </Typography>
-                        {row.studentType === "MONK" && row.ordinationName && (
-                          <Typography variant="caption" color="text.secondary" sx={{ textTransform: "capitalize" }}>
-                            {row.fullName}
-                          </Typography>
-                        )}
                         <Typography variant="caption" color="text.secondary" sx={{ fontFamily: "monospace", letterSpacing: "0.3px", mt: 0.2 }}>
                           {row.admissionNo}
                         </Typography>

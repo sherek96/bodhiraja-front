@@ -16,7 +16,6 @@ import CloseIcon from '@mui/icons-material/Close';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
-import HistoryToggleOffIcon from '@mui/icons-material/HistoryToggleOff';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import BlockIcon from '@mui/icons-material/Block';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
@@ -27,19 +26,6 @@ const drawerWidth = 440;
 const STATUS_CONFIG = {
   ACTIVE: { label: 'Active Profile', bg: 'rgba(46, 125, 50, 0.08)', text: '#2e7d32' },
   INACTIVE: { label: 'Inactive Profile', bg: 'rgba(113, 128, 150, 0.12)', text: '#4a5568' }
-};
-
-const formatTimestamp = (isoString) => {
-  if (!isoString) return 'Never';
-  const date = new Date(isoString);
-  return date.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true
-  });
 };
 
 function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, onStudentClick, canManage = true }) {
@@ -199,29 +185,6 @@ function GuardianView({ open, onClose, guardian, onEditClick, onDeleteClick, onS
                 <Button size="small" endIcon={<ArrowForwardIcon />} onClick={() => onStudentClick?.(student)} sx={{ mt: 1, textTransform: 'none', fontWeight: 700 }}>View student profile</Button>
               </Box>)}
             </Box>}
-        </Box>
-
-        <Divider />
-
-        {/* Section 3: Traceability System Logs */}
-        <Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-            <HistoryToggleOffIcon color="primary" sx={{ fontSize: 20 }} />
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-              System Traceability Trail
-            </Typography>
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, pl: 4, bgcolor: '#f8fafc', p: 2, borderRadius: '12px' }}>
-            <Typography variant="caption" color="text.secondary" display="block">
-              <strong>Authorized Author:</strong> {guardian.createdBy || 'System Seed'}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" display="block">
-              <strong>Created Timestamp:</strong> {formatTimestamp(guardian.createdAt)}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" display="block">
-              <strong>Last Mutated Event:</strong> {formatTimestamp(guardian.updatedAt)}
-            </Typography>
-          </Box>
         </Box>
 
       </Box>

@@ -12,10 +12,10 @@ import Divider from '@mui/material/Divider';
 import CloseIcon from '@mui/icons-material/Close';
 import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
-import HistoryToggleOffIcon from '@mui/icons-material/HistoryToggleOff';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import BlockIcon from '@mui/icons-material/Block';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
+import { getStudentDisplayName } from '../../utils/studentNames';
 
 const drawerWidth = 440; // Spaciously sized for detail grids consistent with dashboard layout
 
@@ -33,20 +33,6 @@ const ROLE_CONFIG = {
   ROLE_STUDENT: { label: 'Student', bg: 'rgba(98, 126, 173, 0.08)', text: '#627ead' },
   ROLE_TEACHER: { label: 'Teacher', bg: 'rgba(46, 125, 50, 0.08)', text: '#2e7d32' },
   ROLE_VICEPRINCIPAL: { label: 'Vice-Principal', bg: 'rgba(176, 39, 73, 0.08)', text: '#b02749' },
-};
-
-// 3. Helper to parse raw ISO timestamps cleanly for the audit log matrix
-const formatTimestamp = (isoString) => {
-  if (!isoString) return 'Never';
-  const date = new Date(isoString);
-  return date.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true
-  });
 };
 
 function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCredentials }) {
@@ -102,7 +88,7 @@ function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCred
       </>
     );
   } else if (user.student) {
-    entityName = user.student.fullName;
+    entityName = getStudentDisplayName(user.student);
     entitySubtext = "Registered Student";
     registryCodeLabel = "Admission Number";
     registryCodeValue = user.student.admissionNo || "—";
@@ -227,29 +213,6 @@ function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCred
               <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: 'monospace' }}>{registryCodeValue}</Typography>
             </Box>
             {structuralDetails}
-          </Box>
-        </Box>
-
-        <Divider />
-
-        {/* Section 3: Secure Audit Tracking Logs */}
-        <Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-            <HistoryToggleOffIcon color="primary" sx={{ fontSize: 20 }} />
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-              Security Audit Footprint
-            </Typography>
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, pl: 4, bgcolor: '#f8fafc', p: 2, borderRadius: '12px' }}>
-            <Typography variant="caption" color="text.secondary" display="block">
-              <strong>Account Provisioner:</strong> {user.createdBy || 'Initial Database Seed'}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" display="block">
-              <strong>Provisioned Date:</strong> {formatTimestamp(user.createdAt)}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" display="block">
-              <strong>Security Policy Update:</strong> {formatTimestamp(user.updatedAt)}
-            </Typography>
           </Box>
         </Box>
 

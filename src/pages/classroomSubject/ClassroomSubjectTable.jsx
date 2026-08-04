@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -12,6 +12,8 @@ import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import Chip from "@mui/material/Chip";
+import MenuItem from "@mui/material/MenuItem";
+import Button from "@mui/material/Button";
 
 import SearchIcon from "@mui/icons-material/Search";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
@@ -19,12 +21,42 @@ import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined
 import MeetingRoomOutlinedIcon from "@mui/icons-material/MeetingRoomOutlined";
 import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
 import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
+import FilterAltOffOutlinedIcon from "@mui/icons-material/FilterAltOffOutlined";
 
 function ClassroomSubjectTable({ allocations = [], onEditClick, onDeleteClick }) {
   const [searchTerm, setSearchTerm] = useState("");
+  const [classroomFilter, setClassroomFilter] = useState("ALL");
+  const [teacherFilter, setTeacherFilter] = useState("ALL");
+  const [subjectFilter, setSubjectFilter] = useState("ALL");
+
+  const classrooms = useMemo(() => [...new Map(
+    allocations
+      .filter((allocation) => allocation.classroom)
+      .map((allocation) => [allocation.classroom.id, allocation.classroom])
+  ).values()].sort((a, b) => (a.name || "").localeCompare(b.name || "")), [allocations]);
+
+  const teachers = useMemo(() => [...new Map(
+    allocations
+      .filter((allocation) => allocation.teacher)
+      .map((allocation) => [allocation.teacher.id, allocation.teacher])
+  ).values()].sort((a, b) => (a.fullName || "").localeCompare(b.fullName || "")), [allocations]);
+
+  const subjects = useMemo(() => [...new Map(
+    allocations
+      .filter((allocation) => allocation.subject)
+      .map((allocation) => [allocation.subject.id, allocation.subject])
+  ).values()].sort((a, b) => (a.name || "").localeCompare(b.name || "")), [allocations]);
 
   const query = searchTerm.toLowerCase().trim();
   const filteredAllocations = allocations.filter((allocation) => {
+    const matchesClassroom = classroomFilter === "ALL"
+      || String(allocation.classroom?.id) === classroomFilter;
+    const matchesTeacher = teacherFilter === "ALL"
+      || String(allocation.teacher?.id) === teacherFilter;
+    const matchesSubject = subjectFilter === "ALL"
+      || String(allocation.subject?.id) === subjectFilter;
+
+    if (!matchesClassroom || !matchesTeacher || !matchesSubject) return false;
     if (!query) return true;
 
     return (
@@ -36,9 +68,19 @@ function ClassroomSubjectTable({ allocations = [], onEditClick, onDeleteClick })
     );
   });
 
+  const hasActiveFilters = searchTerm || classroomFilter !== "ALL"
+    || teacherFilter !== "ALL" || subjectFilter !== "ALL";
+
+  const clearFilters = () => {
+    setSearchTerm("");
+    setClassroomFilter("ALL");
+    setTeacherFilter("ALL");
+    setSubjectFilter("ALL");
+  };
+
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      <Box sx={{ display: "flex", justifyContent: "flex-start" }}>
+      <Box sx={{ display: "flex", justifyContent: "flex-start", gap: 1.5, flexWrap: "wrap" }}>
         <TextField
           placeholder="Search classroom, subject, or teacher..."
           variant="outlined"
@@ -63,6 +105,65 @@ function ClassroomSubjectTable({ allocations = [], onEditClick, onDeleteClick })
             },
           }}
         />
+
+        <TextField
+          select
+          label="Classroom"
+          size="small"
+          value={classroomFilter}
+          onChange={(event) => setClassroomFilter(event.target.value)}
+          sx={{ minWidth: 180 }}
+        >
+          <MenuItem value="ALL">All classrooms</MenuItem>
+          {classrooms.map((classroom) => (
+            <MenuItem key={classroom.id} value={String(classroom.id)}>
+              {classroom.name}
+              {classroom.academicYear?.name ? ` — ${classroom.academicYear.name}` : ""}
+            </MenuItem>
+          ))}
+        </TextField>
+
+        <TextField
+          select
+          label="Teacher"
+          size="small"
+          value={teacherFilter}
+          onChange={(event) => setTeacherFilter(event.target.value)}
+          sx={{ minWidth: 210 }}
+        >
+          <MenuItem value="ALL">All teachers</MenuItem>
+          {teachers.map((teacher) => (
+            <MenuItem key={teacher.id} value={String(teacher.id)}>
+              {teacher.fullName}{teacher.empNo ? ` (${teacher.empNo})` : ""}
+            </MenuItem>
+          ))}
+        </TextField>
+
+        <TextField
+          select
+          label="Subject"
+          size="small"
+          value={subjectFilter}
+          onChange={(event) => setSubjectFilter(event.target.value)}
+          sx={{ minWidth: 190 }}
+        >
+          <MenuItem value="ALL">All subjects</MenuItem>
+          {subjects.map((subject) => (
+            <MenuItem key={subject.id} value={String(subject.id)}>
+              {subject.name}{subject.code ? ` (${subject.code})` : ""}
+            </MenuItem>
+          ))}
+        </TextField>
+
+        <Button
+          variant="text"
+          startIcon={<FilterAltOffOutlinedIcon />}
+          onClick={clearFilters}
+          disabled={!hasActiveFilters}
+          sx={{ textTransform: "none", fontWeight: 600 }}
+        >
+          Clear filters
+        </Button>
       </Box>
 
       <TableContainer sx={{ borderRadius: "12px", border: "1px solid #edf2f7", bgcolor: "white" }}>
@@ -168,7 +269,7 @@ function ClassroomSubjectTable({ allocations = [], onEditClick, onDeleteClick })
               <TableRow>
                 <TableCell colSpan={5} align="center" sx={{ py: 8 }}>
                   <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-                    No classroom subject assignments match the active search criteria.
+                    No classroom subject assignments match the active filters.
                   </Typography>
                 </TableCell>
               </TableRow>

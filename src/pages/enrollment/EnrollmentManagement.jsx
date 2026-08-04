@@ -6,11 +6,11 @@ import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
 import Alert from "@mui/material/Alert";
 import AddIcon from "@mui/icons-material/Add";
-import RefreshIcon from "@mui/icons-material/Refresh";
 
 import { EnrollmentService } from "../../services/api";
 import EnrollmentTable from "./EnrollmentTable";
 import EnrollmentForm from "./EnrollmentForm";
+import { getStudentDisplayName } from "../../utils/studentNames";
 import { useAuth } from "../../context/AuthContext";
 import { canManage } from "../../security/accessControl";
 
@@ -46,7 +46,7 @@ function EnrollmentManagement() {
   }, []);
 
   const handleDeleteEnrollment = async (enrollment) => {
-    const studentName = enrollment.student?.fullName || "this student";
+    const studentName = getStudentDisplayName(enrollment.student, "this student");
     const classroomName = enrollment.classroom?.name || "this classroom";
     const confirmDeletion = window.confirm(
       `Withdraw ${studentName} from ${classroomName}? The enrollment and its academic history will be retained.`
@@ -72,16 +72,6 @@ function EnrollmentManagement() {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
-        <Button
-          variant="outlined"
-          startIcon={<RefreshIcon />}
-          onClick={fetchEnrollments}
-          disabled={loading}
-          sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}
-        >
-          Reload
-        </Button>
-
         <Button
           variant="contained"
           disableElevation

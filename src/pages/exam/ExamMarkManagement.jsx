@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Alert from "@mui/material/Alert";
 import { useSaveFeedback } from "../../context/SaveFeedbackContext";
 import Autocomplete from "@mui/material/Autocomplete";
@@ -20,10 +20,10 @@ import Typography from "@mui/material/Typography";
 
 import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import MeetingRoomOutlinedIcon from "@mui/icons-material/MeetingRoomOutlined";
-import RefreshIcon from "@mui/icons-material/Refresh";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import SearchIcon from "@mui/icons-material/Search";
+import { getStudentDisplayName } from "../../utils/studentNames";
 
 import {
   ClassroomService,
@@ -56,7 +56,13 @@ function ExamMarkManagement() {
     const loadClassrooms = async () => {
       setLoadingClassrooms(true);
       try {
-        setClassrooms((await ClassroomService.getAll()) || []);
+        const classroomData = (await ClassroomService.getAll()) || [];
+        setClassrooms(classroomData.filter((classroom) => {
+          const yearIsCurrent = classroom.academicYear?.status === "CURRENT"
+            || classroom.academicYear?.isCurrent === true;
+          const classroomIsActive = (classroom.status || "ACTIVE") === "ACTIVE";
+          return yearIsCurrent && classroomIsActive;
+        }));
       } catch (err) {
         setError(err.message || err || "Unable to load classroom options.");
       } finally {
@@ -249,7 +255,6 @@ function ExamMarkManagement() {
             <MenuItem value={2}>Term 2</MenuItem>
             <MenuItem value={3}>Term 3</MenuItem>
           </TextField>
-          <Button variant="outlined" startIcon={<RefreshIcon />} onClick={loadMarkSheet} disabled={loadingSheet || !selectedClassroom || !selectedSubject} sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600, py: 1 }}>Reload</Button>
           <Button variant="contained" disableElevation startIcon={!saving && <SaveOutlinedIcon />} onClick={handleSaveSheet} disabled={saving || loadingSheet || !enrollments.length} sx={{ bgcolor: "secondary.main", borderRadius: "10px", textTransform: "none", fontWeight: 700, py: 1, "&:hover": { bgcolor: "#e08534" } }}>
             {saving ? <CircularProgress size={20} sx={{ color: "white" }} /> : "Save Sheet"}
           </Button>
@@ -292,9 +297,9 @@ function ExamMarkManagement() {
                 <TableBody>
                   {filteredEnrollments.length ? filteredEnrollments.map((enrollment) => (
                     <TableRow key={enrollment.id} hover>
-                      <TableCell><Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}><SchoolOutlinedIcon sx={{ color: "secondary.main", fontSize: 20 }} /><Typography variant="body2" sx={{ fontWeight: 600 }}>{enrollment.student?.fullName || "Unnamed Student"}</Typography></Box></TableCell>
+                      <TableCell><Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}><SchoolOutlinedIcon sx={{ color: "secondary.main", fontSize: 20 }} /><Typography variant="body2" sx={{ fontWeight: 600 }}>{getStudentDisplayName(enrollment.student)}</Typography></Box></TableCell>
                       <TableCell><Typography variant="body2" sx={{ fontFamily: "monospace", fontWeight: 600, color: "text.secondary" }}>{enrollment.student?.admissionNo || "N/A"}</Typography></TableCell>
-                      <TableCell align="right" sx={{ pr: 3 }}><TextField value={marks[enrollment.id]?.value ?? ""} onChange={(event) => updateMark(enrollment.id, event.target.value)} placeholder="0.00" size="small" slotProps={{ htmlInput: { inputMode: "decimal", min: MARK_MIN, max: MARK_MAX, "aria-label": `Mark for ${enrollment.student?.fullName || "student"}` } }} sx={{ width: 130, "& .MuiOutlinedInput-root": { borderRadius: "10px" } }} /></TableCell>
+                      <TableCell align="right" sx={{ pr: 3 }}><TextField value={marks[enrollment.id]?.value ?? ""} onChange={(event) => updateMark(enrollment.id, event.target.value)} placeholder="0.00" size="small" slotProps={{ htmlInput: { inputMode: "decimal", min: MARK_MIN, max: MARK_MAX, "aria-label": `Mark for ${getStudentDisplayName(enrollment.student, "student")}` } }} sx={{ width: 130, "& .MuiOutlinedInput-root": { borderRadius: "10px" } }} /></TableCell>
                     </TableRow>
                   )) : <TableRow><TableCell colSpan={3} align="center" sx={{ py: 8 }}><MeetingRoomOutlinedIcon sx={{ color: "text.disabled", mb: 1 }} /><Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>No enrolled students found for this classroom and search filter.</Typography></TableCell></TableRow>}
                 </TableBody>

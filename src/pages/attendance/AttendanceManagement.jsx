@@ -8,7 +8,7 @@ import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
 import InputAdornment from "@mui/material/InputAdornment";
-import MenuItem from "@mui/material/MenuItem";
+import Switch from "@mui/material/Switch";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -20,10 +20,10 @@ import Typography from "@mui/material/Typography";
 
 import EventAvailableOutlinedIcon from "@mui/icons-material/EventAvailableOutlined";
 import MeetingRoomOutlinedIcon from "@mui/icons-material/MeetingRoomOutlined";
-import RefreshIcon from "@mui/icons-material/Refresh";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import SearchIcon from "@mui/icons-material/Search";
+import { getStudentDisplayName } from "../../utils/studentNames";
 
 import {
   AttendanceService,
@@ -32,15 +32,6 @@ import {
 } from "../../services/api";
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
-const ATTENDANCE_STATUSES = ["PRESENT", "ABSENT", "LATE", "EXCUSED", "LEAVE"];
-const STATUS_CONFIG = {
-  PRESENT: { label: "Present", color: "success" },
-  ABSENT: { label: "Absent", color: "error" },
-  LATE: { label: "Late", color: "warning" },
-  EXCUSED: { label: "Excused", color: "info" },
-  LEAVE: { label: "Leave", color: "default" },
-};
-
 function AttendanceManagement() {
   const { confirmSave, showSaveSuccess } = useSaveFeedback();
   const [classrooms, setClassrooms] = useState([]);
@@ -101,8 +92,9 @@ function AttendanceManagement() {
         const savedRecord = savedByEnrollmentId[enrollment.id];
         nextAttendanceMap[enrollment.id] = {
           id: savedRecord?.id,
-          status: savedRecord?.status || (savedRecord?.isPresent === false ? "ABSENT" : "PRESENT"),
-          note: savedRecord?.note || "",
+          status: savedRecord?.status === "ABSENT" || savedRecord?.isPresent === false
+            ? "ABSENT"
+            : "PRESENT",
         };
       });
 
@@ -135,7 +127,7 @@ function AttendanceManagement() {
   }, [enrollments, searchTerm]);
 
   const presentCount = enrollments.filter((enrollment) =>
-    ["PRESENT", "LATE"].includes(attendanceMap[enrollment.id]?.status || "PRESENT")
+    (attendanceMap[enrollment.id]?.status || "PRESENT") === "PRESENT"
   ).length;
   const absentCount = enrollments.filter((enrollment) =>
     attendanceMap[enrollment.id]?.status === "ABSENT"
@@ -174,12 +166,11 @@ function AttendanceManagement() {
     }))) return;
 
     const payload = enrollments.map((enrollment) => {
-      const attendanceState = attendanceMap[enrollment.id] || { status: "PRESENT", note: "" };
+      const attendanceState = attendanceMap[enrollment.id] || { status: "PRESENT" };
       return {
         ...(attendanceState.id && { id: attendanceState.id }),
         attendanceDate,
         status: attendanceState.status,
-        note: attendanceState.note?.trim() || null,
         enrollment: { id: enrollment.id },
       };
     });
@@ -196,8 +187,9 @@ function AttendanceManagement() {
         if (record.enrollment?.id) {
           nextMap[record.enrollment.id] = {
             id: record.id,
-            status: record.status || (record.isPresent === false ? "ABSENT" : "PRESENT"),
-            note: record.note || "",
+            status: record.status === "ABSENT" || record.isPresent === false
+              ? "ABSENT"
+              : "PRESENT",
           };
         }
       });
@@ -280,16 +272,6 @@ function AttendanceManagement() {
             }}
             sx={{ "& .MuiOutlinedInput-root": { borderRadius: "10px" } }}
           />
-
-          <Button
-            variant="outlined"
-            startIcon={<RefreshIcon />}
-            onClick={loadAttendanceSheet}
-            disabled={loadingSheet || !selectedClassroom}
-            sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600, py: 1 }}
-          >
-            Reload
-          </Button>
 
           <Button
             variant="contained"
@@ -395,17 +377,14 @@ function AttendanceManagement() {
               <Table sx={{ minWidth: 720 }} aria-label="daily attendance sheet">
                 <TableHead sx={{ bgcolor: "#f8fafc" }}>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "45%" }}>
+                    <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "50%" }}>
                       Student
                     </TableCell>
                     <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "25%" }}>
                       Admission No
                     </TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "18%" }}>
+                    <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "25%" }}>
                       Status
-                    </TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "27%" }}>
-                      Absence reason / note
                     </TableCell>
                   </TableRow>
                 </TableHead>
@@ -414,15 +393,13 @@ function AttendanceManagement() {
                   {filteredEnrollments.length > 0 ? (
                     filteredEnrollments.map((enrollment) => {
                       const attendanceStatus = attendanceMap[enrollment.id]?.status || "PRESENT";
-                      const statusConfig = STATUS_CONFIG[attendanceStatus] || STATUS_CONFIG.PRESENT;
-
                       return (
                         <TableRow key={enrollment.id} hover>
                           <TableCell>
                             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
                               <SchoolOutlinedIcon sx={{ color: "secondary.main", fontSize: 20 }} />
                               <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                {enrollment.student?.fullName || "Unnamed Student"}
+                                {getStudentDisplayName(enrollment.student)}
                               </Typography>
                             </Box>
                           </TableCell>
@@ -432,36 +409,32 @@ function AttendanceManagement() {
                             </Typography>
                           </TableCell>
                           <TableCell>
-                            <TextField
-                              select
-                              size="small"
-                              value={attendanceStatus}
-                              onChange={(event) => setAttendanceValue(enrollment.id, "status", event.target.value)}
-                              sx={{ minWidth: 130 }}
-                            >
-                              {ATTENDANCE_STATUSES.map((status) => (
-                                <MenuItem key={status} value={status}>
-                                  <Chip label={STATUS_CONFIG[status].label} color={STATUS_CONFIG[status].color} size="small" />
-                                </MenuItem>
-                              ))}
-                            </TextField>
-                          </TableCell>
-                          <TableCell>
-                            <TextField
-                              size="small"
-                              fullWidth
-                              value={attendanceMap[enrollment.id]?.note || ""}
-                              onChange={(event) => setAttendanceValue(enrollment.id, "note", event.target.value)}
-                              placeholder={attendanceStatus === "PRESENT" ? "Optional note" : "Reason or note"}
-                              slotProps={{ htmlInput: { maxLength: 500 } }}
-                            />
+                            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                              <Switch
+                                checked={attendanceStatus === "PRESENT"}
+                                onChange={(event) => setAttendanceValue(
+                                  enrollment.id,
+                                  "status",
+                                  event.target.checked ? "PRESENT" : "ABSENT"
+                                )}
+                                color="success"
+                                inputProps={{
+                                  "aria-label": `Mark ${getStudentDisplayName(enrollment.student)} present or absent`,
+                                }}
+                              />
+                              <Chip
+                                label={attendanceStatus === "PRESENT" ? "Present" : "Absent"}
+                                color={attendanceStatus === "PRESENT" ? "success" : "error"}
+                                size="small"
+                              />
+                            </Box>
                           </TableCell>
                         </TableRow>
                       );
                     })
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={4} align="center" sx={{ py: 8 }}>
+                      <TableCell colSpan={3} align="center" sx={{ py: 8 }}>
                         <MeetingRoomOutlinedIcon sx={{ color: "text.disabled", mb: 1 }} />
                         <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
                           No enrolled students found for this classroom and search filter.

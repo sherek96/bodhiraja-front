@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -15,6 +15,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import TablePagination from "@mui/material/TablePagination";
 import MenuItem from "@mui/material/MenuItem";
 import Button from "@mui/material/Button";
+import { getStudentDisplayName } from "../../utils/studentNames";
 
 // Premium Modern Icons
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
@@ -36,17 +37,11 @@ const STATUS_CONFIG = {
   false: { label: "Inactive", bg: "rgba(211, 47, 47, 0.08)", text: "#d32f2f" },
 };
 
-const PROFILE_STATUS_OPTIONS = ["ACTIVE", "INACTIVE", "SUSPENDED", "GRADUATED", "DROPPED_OUT", "RETIRED", "RESIGNED", "TERMINATED"];
-
 function UserTable({ users = [], totalElements = 0, page = 0, rowsPerPage = 10, onQueryChange, onPageChange, onRowsPerPageChange, onViewClick }) {
   // Reactive Data Pipeline States
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("ALL");
   const [roleFilter, setRoleFilter] = useState("ALL");
-  const [accountTypeFilter, setAccountTypeFilter] = useState("ALL");
-  const [profileStatusFilter, setProfileStatusFilter] = useState("ALL");
-  const [sortBy, setSortBy] = useState("username");
-  const [sortDirection, setSortDirection] = useState("asc");
 
   // Reset page index back to 0 whenever the administrator filters records
   const handleSearchChange = (event) => {
@@ -69,12 +64,9 @@ function UserTable({ users = [], totalElements = 0, page = 0, rowsPerPage = 10, 
       search: searchQuery.trim(),
       active: activeFilter === "ALL" ? "" : activeFilter,
       role: roleFilter === "ALL" ? "" : roleFilter,
-      accountType: accountTypeFilter === "ALL" ? "" : accountTypeFilter,
-      profileStatus: profileStatusFilter === "ALL" ? "" : profileStatusFilter,
-      sort: `${sortBy},${sortDirection}`,
     }), 300);
     return () => window.clearTimeout(timer);
-  }, [searchQuery, activeFilter, roleFilter, accountTypeFilter, profileStatusFilter, sortBy, sortDirection, onQueryChange]);
+  }, [searchQuery, activeFilter, roleFilter, onQueryChange]);
 
   const updateFilter = (setter) => (event) => {
     setter(event.target.value);
@@ -84,10 +76,6 @@ function UserTable({ users = [], totalElements = 0, page = 0, rowsPerPage = 10, 
     setSearchQuery("");
     setActiveFilter("ALL");
     setRoleFilter("ALL");
-    setAccountTypeFilter("ALL");
-    setProfileStatusFilter("ALL");
-    setSortBy("username");
-    setSortDirection("asc");
   };
 
   // ==========================================
@@ -133,27 +121,6 @@ function UserTable({ users = [], totalElements = 0, page = 0, rowsPerPage = 10, 
         <TextField select label="Role" size="small" value={roleFilter} onChange={updateFilter(setRoleFilter)} sx={{ minWidth: 155 }}>
           <MenuItem value="ALL">All roles</MenuItem>
           {Object.keys(ROLE_CONFIG).map((role) => <MenuItem key={role} value={role}>{ROLE_CONFIG[role].label}</MenuItem>)}
-        </TextField>
-        <TextField select label="Account type" size="small" value={accountTypeFilter} onChange={updateFilter(setAccountTypeFilter)} sx={{ minWidth: 155 }}>
-          <MenuItem value="ALL">All account types</MenuItem>
-          <MenuItem value="EMPLOYEE">Employee</MenuItem>
-          <MenuItem value="STUDENT">Student</MenuItem>
-          <MenuItem value="UNLINKED">Unlinked</MenuItem>
-        </TextField>
-        <TextField select label="Linked profile status" size="small" value={profileStatusFilter} onChange={updateFilter(setProfileStatusFilter)} sx={{ minWidth: 190 }}>
-          <MenuItem value="ALL">All profile statuses</MenuItem>
-          {PROFILE_STATUS_OPTIONS.map((status) => <MenuItem key={status} value={status}>{status.replaceAll("_", " ")}</MenuItem>)}
-        </TextField>
-        <TextField select label="Sort by" size="small" value={sortBy} onChange={updateFilter(setSortBy)} sx={{ minWidth: 155 }}>
-          <MenuItem value="username">Username</MenuItem>
-          <MenuItem value="ownerName">Owner name</MenuItem>
-          <MenuItem value="registryId">Registry ID</MenuItem>
-          <MenuItem value="accountType">Account type</MenuItem>
-          <MenuItem value="createdAt">Created date</MenuItem>
-        </TextField>
-        <TextField select label="Direction" size="small" value={sortDirection} onChange={updateFilter(setSortDirection)} sx={{ minWidth: 125 }}>
-          <MenuItem value="asc">Ascending</MenuItem>
-          <MenuItem value="desc">Descending</MenuItem>
         </TextField>
         <Button onClick={clearFilters}>Clear all filters</Button>
       </Box>
@@ -213,7 +180,7 @@ function UserTable({ users = [], totalElements = 0, page = 0, rowsPerPage = 10, 
                   accountType = "Staff Profile";
                   primaryCode = row.employee.empNo || "—";
                 } else if (row.student) {
-                  ownerName = row.student.fullName;
+                  ownerName = getStudentDisplayName(row.student);
                   accountType = "Student Profile";
                   primaryCode = row.student.admissionNo || "—";
                 }

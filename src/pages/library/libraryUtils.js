@@ -1,5 +1,7 @@
+import { getStudentDisplayName } from "../../utils/studentNames";
+
 export const memberName = (member) =>
-  member?.student?.fullName || member?.employee?.fullName || "Unknown member";
+  member?.student ? getStudentDisplayName(member.student, "Unknown member") : member?.employee?.fullName || "Unknown member";
 
 export const compareRows = (left, right, key, direction = "asc") => {
   const read = (row) => key.split(".").reduce((value, part) => value?.[part], row);

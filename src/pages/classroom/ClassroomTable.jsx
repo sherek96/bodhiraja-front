@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -140,6 +140,7 @@ function ClassroomTable({ classrooms, onViewClick, onEditClick, onDeleteClick, c
                         </IconButton>
                       </Tooltip>
                       <Tooltip title="Modify Classroom Configuration" arrow>
+                        <span>
                         <IconButton
                           size="small"
                           disabled={!canManage || classroom.status !== "PLANNED"}
@@ -148,9 +149,11 @@ function ClassroomTable({ classrooms, onViewClick, onEditClick, onDeleteClick, c
                         >
                           <EditOutlinedIcon fontSize="small" />
                         </IconButton>
+                        </span>
                       </Tooltip>
 
                       <Tooltip title={classroom.status === "PLANNED" ? "Archive Classroom" : "Only planned classrooms can be archived manually"} arrow>
+                        <span>
                         <IconButton
                           size="small"
                           disabled={!canManage || classroom.status !== "PLANNED"}
@@ -159,6 +162,7 @@ function ClassroomTable({ classrooms, onViewClick, onEditClick, onDeleteClick, c
                         >
                           <DeleteOutlinedIcon fontSize="small" />
                         </IconButton>
+                        </span>
                       </Tooltip>
                     </Box>
                   </TableCell>

@@ -7,7 +7,6 @@ import Grid from "@mui/material/Grid";
 import CircularProgress from "@mui/material/CircularProgress";
 import Alert from "@mui/material/Alert";
 import AddIcon from "@mui/icons-material/Add";
-import RefreshIcon from "@mui/icons-material/Refresh";
 
 // Centralized service gateway connection
 import { UserService } from "../../services/api";
@@ -17,6 +16,7 @@ import UserTable from "./UserTable";
 import UserView from "./UserView"; 
 import UserForm from "./UserForm";
 import { useSaveFeedback } from "../../context/SaveFeedbackContext";
+import { getStudentDisplayName } from "../../utils/studentNames";
 
 function UserManagement() {
   const { confirmSave, showSaveSuccess, showError } = useSaveFeedback();
@@ -72,7 +72,7 @@ function UserManagement() {
     const linkedProfile = user.employee
       ? `${user.employee.fullName} (${user.employee.empNo || "employee"})`
       : user.student
-        ? `${user.student.fullName} (${user.student.admissionNo || "student"})`
+        ? `${getStudentDisplayName(user.student)} (${user.student.admissionNo || "student"})`
         : "No linked employee or student profile";
     const assignedRoles = user.roles?.length
       ? user.roles.map((role) => role.name?.replace("ROLE_", "").replaceAll("_", " ") || "Unknown role").join(", ")
@@ -154,16 +154,6 @@ function UserManagement() {
     <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
       {/* Top Controls Bar */}
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
-        <Button
-          variant="outlined"
-          startIcon={<RefreshIcon />}
-          onClick={fetchUsers}
-          disabled={loading}
-          sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}
-        >
-          Reload
-        </Button>
-
         <Button
           variant="contained"
           disableElevation

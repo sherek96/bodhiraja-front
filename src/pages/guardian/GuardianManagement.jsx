@@ -8,7 +8,6 @@ import CircularProgress from "@mui/material/CircularProgress";
 import LinearProgress from "@mui/material/LinearProgress";
 import Alert from "@mui/material/Alert";
 import AddIcon from "@mui/icons-material/Add";
-import RefreshIcon from "@mui/icons-material/Refresh";
 import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
 
 // Centralized service gateway connection
@@ -135,16 +134,6 @@ function GuardianManagement() {
       {/* Top Controls Bar */}
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
         <Button variant="outlined" startIcon={<AssessmentOutlinedIcon />} onClick={() => setReportsOpen(true)} sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}>Reports</Button>
-        <Button
-          variant="outlined"
-          startIcon={<RefreshIcon />}
-          onClick={fetchGuardians}
-          disabled={loading}
-          sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}
-        >
-          Reload
-        </Button>
-
         <Button
           variant="contained"
           disableElevation

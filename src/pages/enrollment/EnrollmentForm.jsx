@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Drawer from "@mui/material/Drawer";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -23,6 +23,7 @@ import {
 } from "../../services/api";
 import FormValidationSummary from "../../components/FormValidationSummary";
 import { useSaveFeedback } from "../../context/SaveFeedbackContext";
+import { getStudentDisplayName } from "../../utils/studentNames";
 
 function EnrollmentForm({ open, onClose, selectedEnrollment, onSaveSuccess }) {
   const { confirmSave, showSaveSuccess } = useSaveFeedback();
@@ -84,7 +85,7 @@ function EnrollmentForm({ open, onClose, selectedEnrollment, onSaveSuccess }) {
   const getStudentLabel = (student) => {
     if (!student) return "";
     const code = student.admissionNo ? `[${student.admissionNo}] ` : "";
-    return `${code}${student.fullName || "Unnamed Student"}`;
+    return `${code}${getStudentDisplayName(student)}`;
   };
 
   const getClassroomLabel = (classroom) => {
@@ -137,8 +138,8 @@ function EnrollmentForm({ open, onClose, selectedEnrollment, onSaveSuccess }) {
       anchor="right"
       open={open}
       onClose={isSubmitting ? null : onClose}
-      PaperProps={{
-        sx: { width: 440, borderLeft: "1px solid #edf2f7", p: 0 },
+      slotProps={{
+        paper: { sx: { width: 440, borderLeft: "1px solid #edf2f7", p: 0 } },
       }}
     >
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", p: 3, pb: 2 }}>

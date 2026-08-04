@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Drawer from "@mui/material/Drawer";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -89,6 +89,10 @@ function ClassroomForm({ open, onClose, selectedClassroom, activeYear, classroom
     e.preventDefault();
     setError("");
     const errors = validate();
+    if (!isEditMode && (!activeYear?.id || activeYear.status !== "PLANNED")) {
+      setError("Select a planned academic year before creating a classroom.");
+      return;
+    }
     setFieldErrors(errors);
     if (Object.keys(errors).length) return;
     if (!(await confirmSave({ title: isEditMode ? "Confirm classroom changes" : "Confirm classroom allocation", message: isEditMode ? "Save this classroom and teacher assignment?" : "Create this classroom and assign the selected teacher?" }))) return;
@@ -99,17 +103,17 @@ function ClassroomForm({ open, onClose, selectedClassroom, activeYear, classroom
       name: name.trim(),
       capacity: Number(capacity),
       classTeacher: { id: selectedTeacher.id },
+      academicYear: { id: isEditMode ? selectedClassroom.academicYear.id : activeYear.id },
     };
 
     // Append the primary key if we are mutating an existing record
     if (isEditMode) {
       payload.id = selectedClassroom.id;
-      payload.academicYear = selectedClassroom.academicYear;
     }
 
     try {
       await ClassroomService.create(payload);
-      onSaveSuccess(); // Trigger parent workspace reload
+      await onSaveSuccess(); // Trigger parent workspace reload
       onClose();       // Collapse the drawer smoothly
       showSaveSuccess(isEditMode ? "Classroom changes saved successfully." : "Classroom created successfully.");
     } catch (err) {
@@ -126,8 +130,8 @@ function ClassroomForm({ open, onClose, selectedClassroom, activeYear, classroom
       anchor="right"
       open={open}
       onClose={isSubmitting ? null : onClose} // Prevent accidental close during data writes
-      PaperProps={{
-        sx: { width: 400, borderLeft: "1px solid #edf2f7", p: 0 },
+      slotProps={{
+        paper: { sx: { width: 400, borderLeft: "1px solid #edf2f7", p: 0 } },
       }}
     >
       {/* DRAWER PANEL HEADER CONTAINER */}

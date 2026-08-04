@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
@@ -19,13 +19,16 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import FormLabel from "@mui/material/FormLabel";
 import Autocomplete from "@mui/material/Autocomplete";
 import Avatar from "@mui/material/Avatar";
+import Alert from "@mui/material/Alert";
+import Chip from "@mui/material/Chip";
+import Switch from "@mui/material/Switch";
 
 // Premium Modern Icons
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import ClearIcon from "@mui/icons-material/Clear";
 
 // Centralized service connections
-import { StudentService, GuardianService, getAssetUrl } from "../../services/api";
+import { StudentService, StudentAdmissionService, GuardianService, getAssetUrl } from "../../services/api";
 import { validateStudentForm } from "../../utils/validators";
 import FormValidationSummary from "../../components/FormValidationSummary";
 import { useSaveFeedback } from "../../context/SaveFeedbackContext";
@@ -59,6 +62,12 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
   const [guardians, setGuardians] = useState([]);
   const [statuses, setStatuses] = useState([]);
   const [relationships, setRelationships] = useState([]);
+  const [admissionContext, setAdmissionContext] = useState(null);
+  const [admissionContextError, setAdmissionContextError] = useState("");
+  const [selectedClassroom, setSelectedClassroom] = useState(null);
+  const [createUserAccount, setCreateUserAccount] = useState(false);
+  const [accountUsername, setAccountUsername] = useState("");
+  const [temporaryPassword, setTemporaryPassword] = useState("");
 
   // Dynamic API Fetch Execution Loop
   useEffect(() => {
@@ -68,16 +77,21 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
       setLoadingOptions(true);
       try {
         // Fetch statuses from backend along with full list of system guardians
-        const [resStatuses, resGuardians, resRelationships] = await Promise.all([
+        const [resStatuses, resGuardians, resRelationships, resAdmissionContext] = await Promise.all([
           StudentService.getStatuses().catch(() => []),
           // Assuming GuardianService exposes an entity retrieval pattern
           GuardianService.getAll().catch(() => []), 
           StudentService.getGuardianRelationships().catch(() => []),
+          isEditMode ? Promise.resolve(null) : StudentAdmissionService.getContext().catch((error) => {
+            setAdmissionContextError(error?.message || String(error));
+            return null;
+          }),
         ]);
 
         setStatuses(Array.isArray(resStatuses) ? resStatuses : []);
         setGuardians(Array.isArray(resGuardians) ? resGuardians.filter((guardian) => guardian.status === "ACTIVE") : []);
         setRelationships(Array.isArray(resRelationships) ? resRelationships : []);
+        setAdmissionContext(resAdmissionContext);
       } catch (err) {
         console.error("Intercepted operational dataset hydration failure:", err);
       } finally {
@@ -86,7 +100,7 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
     };
 
     hydrateStudentOptions();
-  }, [open]);
+  }, [open, isEditMode]);
 
   // Sync internal state tracking when modal flags mount or change targets
   useEffect(() => {
@@ -94,6 +108,11 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
       setErrors({});
       setProfilePictureFile(null);
       setProfilePreview(getAssetUrl(student?.profilePicture));
+      setAdmissionContextError("");
+      setSelectedClassroom(null);
+      setCreateUserAccount(false);
+      setAccountUsername("");
+      setTemporaryPassword("");
       if (student) {
         setFormData({
           ...student,
@@ -131,13 +150,19 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const validationErrors = validateStudentForm(formData, isEditMode);
+    if (!isEditMode && !selectedClassroom) validationErrors.classroom = "Select a classroom for the initial enrollment.";
+    if (!isEditMode && createUserAccount && temporaryPassword.length < 8) {
+      validationErrors.temporaryPassword = "Temporary password must contain at least 8 characters.";
+    }
     if (Object.keys(validationErrors).length) {
       setErrors(validationErrors);
       return;
     }
     const confirmed = await confirmSave({
       title: isEditMode ? "Confirm student changes" : "Confirm student registration",
-      message: isEditMode ? "Save the updated student details?" : "Create this student profile?",
+      message: isEditMode
+        ? "Save the updated student details?"
+        : `Create the student profile and enroll them in ${selectedClassroom?.name} for ${admissionContext?.academicYearName}?${createUserAccount ? " A login account will also be created." : ""}`,
     });
     if (!confirmed) return;
     setSubmitting(true);
@@ -162,14 +187,21 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
       if (isEditMode) {
         savedStudent = await StudentService.update(student.id, payload);
       } else {
-        savedStudent = await StudentService.create(payload);
+        const result = await StudentAdmissionService.admit({
+          student: payload,
+          classroomId: selectedClassroom.id,
+          createUserAccount,
+          username: accountUsername.trim() || null,
+          temporaryPassword: createUserAccount ? temporaryPassword : null,
+        });
+        savedStudent = result.student;
       }
 
       if (profilePictureFile) await StudentService.uploadProfilePicture(savedStudent.id, profilePictureFile);
 
       await onSaveSuccess();
       onClose();
-      showSaveSuccess(isEditMode ? "Student changes saved successfully." : "Student registered successfully.");
+      showSaveSuccess(isEditMode ? "Student changes saved successfully." : "Student registered and enrolled successfully.");
     } catch (err) {
       showError(err?.message || String(err) || "Unable to save the student profile.");
     } finally {
@@ -203,11 +235,11 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
       <DialogTitle sx={{ fontWeight: 800, color: "primary.main", pb: 1 }}>
         {isEditMode
           ? `Modify Academic Profile: ${student?.fullName}`
-          : "Enroll New Student Profile"}
+          : "Register and Enroll Student"}
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontWeight: 400 }}>
           {isEditMode
             ? "Update relational attributes, monastic parameters, and status flags."
-            : "Register a student and attach their corresponding security guardian."}
+            : "Create the permanent profile and initial current-year classroom enrollment in one transaction."}
         </Typography>
       </DialogTitle>
 
@@ -388,10 +420,72 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
                   onChange={handleChange}
                   slotProps={{
                     inputLabel: { shrink: true },
+                    htmlInput: !isEditMode && admissionContext ? {
+                      min: admissionContext.startDate,
+                      max: admissionContext.endDate,
+                    } : undefined,
                   }}
                   error={Boolean(errors.joinDate)} helperText={errors.joinDate}
                 />
               </Grid>
+
+              {!isEditMode && (
+                <Grid size={{ xs: 12 }}>
+                  <Box sx={{ p: 2.5, border: "1px solid #dce7f8", borderRadius: "14px", bgcolor: "#f8fbff" }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>Initial Classroom Enrollment</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                      The student profile and enrollment will be saved together. If either fails, neither record will be created.
+                    </Typography>
+                    {admissionContextError && <Alert severity="warning" sx={{ mb: 2 }}>{admissionContextError}</Alert>}
+                    {admissionContext && <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2, flexWrap: "wrap" }}>
+                      <Chip label={`Current year: ${admissionContext.academicYearName}`} color="success" size="small" />
+                      <Typography variant="caption" color="text.secondary">{admissionContext.startDate} – {admissionContext.endDate}</Typography>
+                    </Box>}
+                    <Autocomplete
+                      options={(admissionContext?.classrooms || []).filter((classroom) => classroom.availablePlaces > 0)}
+                      value={selectedClassroom}
+                      onChange={(event, value) => {
+                        setSelectedClassroom(value);
+                        setErrors((current) => ({ ...current, classroom: undefined }));
+                      }}
+                      getOptionLabel={(option) => `${option.name} — ${option.availablePlaces} place${option.availablePlaces === 1 ? "" : "s"} available`}
+                      isOptionEqualToValue={(option, value) => option.id === value?.id}
+                      disabled={!admissionContext || submitting}
+                      renderInput={(params) => <TextField {...params} label="Current-Year Classroom" required
+                        error={Boolean(errors.classroom)}
+                        helperText={errors.classroom || (admissionContext && !admissionContext.classrooms?.length
+                          ? "No active classrooms exist in the current academic year."
+                          : "Only classrooms with available capacity are shown.")} />}
+                    />
+                    {selectedClassroom && <Box sx={{ display: "flex", gap: 1, mt: 1.5, flexWrap: "wrap" }}>
+                      <Chip size="small" label={`Capacity ${selectedClassroom.capacity}`} />
+                      <Chip size="small" label={`Enrolled ${selectedClassroom.enrolledStudents}`} />
+                      <Chip size="small" color="success" label={`Available ${selectedClassroom.availablePlaces}`} />
+                    </Box>}
+                  </Box>
+                </Grid>
+              )}
+
+              {!isEditMode && (
+                <Grid size={{ xs: 12 }}>
+                  <Box sx={{ p: 2.5, border: "1px solid #dce7f8", borderRadius: "14px" }}>
+                    <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
+                      <Box>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>Student Login Account</Typography>
+                        <Typography variant="body2" color="text.secondary">Optional. The admission number is used as the username unless another username is entered.</Typography>
+                      </Box>
+                      <Switch checked={createUserAccount} onChange={(event) => setCreateUserAccount(event.target.checked)} />
+                    </Box>
+                    {createUserAccount && <Grid container spacing={2} sx={{ mt: 0.5 }}>
+                      <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth label="Username (optional)" value={accountUsername}
+                        onChange={(event) => setAccountUsername(event.target.value)} helperText="Leave empty to use the generated admission number." /></Grid>
+                      <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth required type="password" label="Temporary Password"
+                        value={temporaryPassword} onChange={(event) => { setTemporaryPassword(event.target.value); setErrors((current) => ({ ...current, temporaryPassword: undefined })); }}
+                        error={Boolean(errors.temporaryPassword)} helperText={errors.temporaryPassword || "Minimum 8 characters. The student should change it after login."} /></Grid>
+                    </Grid>}
+                  </Box>
+                </Grid>
+              )}
 
               {/* 6. Lifecycle Override Field (Hidden on Create, Exposed for Maintenance) */}
               {isEditMode && (
@@ -443,7 +537,7 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
             type="submit"
             variant="contained"
             color="primary"
-            disabled={submitting || loadingOptions}
+            disabled={submitting || loadingOptions || (!isEditMode && !admissionContext)}
             startIcon={
               submitting ? (
                 <CircularProgress size={16} color="inherit" />
@@ -463,7 +557,7 @@ function StudentForm({ open, onClose, student, onSaveSuccess }) {
               ? "Persisting..."
               : isEditMode
                 ? "Commit Modifications"
-                : "Complete Enrollment"}
+                : "Register and Enroll"}
           </Button>
         </DialogActions>
       </Box>

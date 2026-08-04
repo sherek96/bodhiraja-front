@@ -4,6 +4,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Avatar from '@mui/material/Avatar';
 import { AttendanceService, ClassroomSubjectService, EnrollmentService, ExamMarkService, LibraryService, getAssetUrl } from '../../services/api';
+import { getStudentDisplayName } from '../../utils/studentNames';
 import Chip from '@mui/material/Chip';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
@@ -16,7 +17,6 @@ import CloseIcon from '@mui/icons-material/Close';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
-import HistoryToggleOffIcon from '@mui/icons-material/HistoryToggleOff';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import BlockIcon from '@mui/icons-material/Block';
 
@@ -34,20 +34,6 @@ const STATUS_CONFIG = {
 const TYPE_CONFIG = {
   MONK: { label: 'Monastic (Monk)', bg: 'rgba(230, 126, 34, 0.12)', text: '#d35400' },
   LAY: { label: 'Lay Student', bg: 'rgba(113, 128, 150, 0.12)', text: '#4a5568' }
-};
-
-// 3. Helper to parse raw ISO timestamps cleanly for the audit panel
-const formatTimestamp = (isoString) => {
-  if (!isoString) return 'Never';
-  const date = new Date(isoString);
-  return date.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true
-  });
 };
 
 function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canManage = true }) {
@@ -139,11 +125,11 @@ function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canMa
               textTransform: 'uppercase'
             }}
           >
-            {student.fullName ? student.fullName.charAt(0) : 'S'}
+            {getStudentDisplayName(student, 'S').charAt(0)}
           </Avatar>
           
           <Typography variant="h6" sx={{ fontWeight: 800, color: 'primary.main', lineHeight: 1.2, textTransform: 'capitalize' }}>
-            {student.fullName}
+            {getStudentDisplayName(student)}
           </Typography>
           
           <Typography variant="body2" color="text.secondary" sx={{ fontFamily: 'monospace', fontWeight: 600, mt: 0.5 }}>
@@ -231,20 +217,10 @@ function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canMa
             </Box>
 
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">Guardian National ID (NIC)</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: 'monospace' }}>
-                {student.guardian?.nic || '—'}
-              </Typography>
-            </Box>
-
-            <Box>
               <Typography variant="caption" color="text.secondary" display="block">Primary Contact Mobile</Typography>
               <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: 'monospace' }}>
                 {student.guardian?.phonePrimary || 'Unavailable'}
               </Typography>
-            </Box>
-
-            <Box>
             </Box>
 
             <Box>
@@ -279,29 +255,6 @@ function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canMa
             <Box><Typography variant="caption" color="text.secondary">Recent Examination Results</Typography>{overview.marks.length ? overview.marks.slice(0, 5).map((mark) => <Box key={mark.id} sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}><Typography variant="body2">{mark.subject?.name || 'Subject'} · Term {mark.termNumber}</Typography><Typography variant="body2" fontWeight={800}>{mark.marksObtained}%</Typography></Box>) : <Typography variant="body2">No examination results recorded</Typography>}</Box>
             <Box><Typography variant="caption" color="text.secondary">Library Loans</Typography>{overview.loans.length ? overview.loans.slice(0, 5).map((loan) => <Box key={loan.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, mt: 0.5 }}><Typography variant="body2" noWrap>{loan.book?.title || 'Book'}</Typography><Chip size="small" color={loan.status === 'OVERDUE' ? 'error' : 'default'} label={loan.status} /></Box>) : <Typography variant="body2">No library loans recorded</Typography>}</Box>
           </Box>}
-        </Box>
-
-        <Divider />
-
-        {/* Section 3: Traceability System Logs */}
-        <Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-            <HistoryToggleOffIcon color="primary" sx={{ fontSize: 20 }} />
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-              System Traceability Trail
-            </Typography>
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, pl: 4, bgcolor: '#f8fafc', p: 2, borderRadius: '12px' }}>
-            <Typography variant="caption" color="text.secondary" display="block">
-              <strong>Authorized Author:</strong> {student.createdBy || 'System Seed'}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" display="block">
-              <strong>Created Timestamp:</strong> {formatTimestamp(student.createdAt)}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" display="block">
-              <strong>Last Mutated Event:</strong> {formatTimestamp(student.updatedAt)}
-            </Typography>
-          </Box>
         </Box>
 
       </Box>

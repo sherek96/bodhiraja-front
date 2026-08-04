@@ -114,7 +114,7 @@ function App() {
 
           <Suspense fallback={<PageLoader />}>
             {/* Conditional Layout Switching Engine */}
-            {activeTab === "Dashboard" && <Dashboard />}
+            {activeTab === "Dashboard" && <Dashboard onNavigate={setCurrentTab} />}
             {activeTab === "Employees" && <EmployeeManagement />}
             {activeTab === "Students" && <StudentManagement />}
             {activeTab === "Guardians" && <GuardianManagement />}

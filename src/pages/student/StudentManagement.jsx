@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -8,7 +8,6 @@ import CircularProgress from "@mui/material/CircularProgress";
 import LinearProgress from "@mui/material/LinearProgress";
 import Alert from "@mui/material/Alert";
 import AddIcon from "@mui/icons-material/Add";
-import RefreshIcon from "@mui/icons-material/Refresh";
 import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
 
 // Centralized service gateway connection
@@ -22,6 +21,7 @@ import StudentReports from "./StudentReports";
 import { useAuth } from "../../context/AuthContext";
 import { canManage } from "../../security/accessControl";
 import { useSaveFeedback } from "../../context/SaveFeedbackContext";
+import { getStudentDisplayName } from "../../utils/studentNames";
 
 function StudentManagement() {
   const { user } = useAuth();
@@ -85,7 +85,7 @@ function StudentManagement() {
   const handleSoftDelete = async (student) => {
     const confirmDeactivation = await confirmSave({
       title: "Deactivate student profile",
-      message: `${student.fullName} will be marked as dropped out and will no longer be treated as an active student.`,
+      message: `${getStudentDisplayName(student)} will be marked as dropped out and will no longer be treated as an active student.`,
       severity: "warning",
       notice: "The linked login account will also be disabled immediately.",
       confirmLabel: "Deactivate student",
@@ -98,7 +98,7 @@ function StudentManagement() {
       setIsDrawerOpen(false);
       setSelectedStudent(null);
       await fetchStudents(); // Refresh live loop
-      showSaveSuccess(`${student.fullName} was deactivated and the linked login account was disabled.`);
+      showSaveSuccess(`${getStudentDisplayName(student)} was deactivated and the linked login account was disabled.`);
     } catch (err) {
       console.error("Failed to deactivate student profile:", err);
       showError(err?.message || String(err) || "Unable to deactivate the student profile.");
@@ -129,15 +129,6 @@ function StudentManagement() {
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
         <Button variant="outlined" startIcon={<AssessmentOutlinedIcon />} onClick={() => setReportsOpen(true)} sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}>Reports</Button>
         <Button
-          variant="outlined"
-          startIcon={<RefreshIcon />}
-          onClick={fetchStudents}
-          disabled={loading}
-          sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}
-        >
-          Reload
-        </Button>
-        <Button
           variant="contained"
           disableElevation
           startIcon={<AddIcon />}
@@ -158,7 +149,7 @@ function StudentManagement() {
             "&:hover": { bgcolor: "#e08534" },
           }}
         >
-          Add Student
+          Register Student
         </Button>
       </Box>
 

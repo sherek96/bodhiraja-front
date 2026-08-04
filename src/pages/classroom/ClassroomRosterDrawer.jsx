@@ -1,13 +1,10 @@
 import { useEffect, useState } from "react";
 import { Alert, Box, Button, Chip, CircularProgress, Drawer, IconButton, LinearProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
-import DownloadIcon from "@mui/icons-material/Download";
 import PrintIcon from "@mui/icons-material/Print";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import { ClassroomService } from "../../services/api";
-
-const csv = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
 
 export default function ClassroomRosterDrawer({ open, classroom, onClose, onStudentClick }) {
   const [roster, setRoster] = useState(null);
@@ -24,23 +21,6 @@ export default function ClassroomRosterDrawer({ open, classroom, onClose, onStud
       .finally(() => setLoading(false));
   }, [open, classroom]);
 
-  const downloadCsv = () => {
-    if (!roster) return;
-    const headings = ["Student", "Admission Number", "Type", "Student Status", "Enrollment Status", "Enrollment Date", "Academic Year", "Attendance", "Subjects", "Recent Examination"];
-    const rows = roster.students.map((student) => [student.fullName, student.admissionNo, student.studentType, student.studentStatus,
-      student.enrollmentStatus || (student.enrollmentActive ? "Active" : "Completed"), student.enrollmentDate, roster.academicYear,
-      student.attendancePercentage == null ? "No records" : `${student.attendancePercentage}%`,
-      student.subjects.map((subject) => `${subject.code} ${subject.name}`).join("; "),
-      student.latestTerm == null ? "No results" : `Term ${student.latestTerm}: ${student.recentExamAverage}%`]);
-    const content = [headings, ...rows].map((row) => row.map(csv).join(",")).join("\n");
-    const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${roster.classroomName.replaceAll(" ", "-").toLowerCase()}-roster.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
   const capacity = roster?.capacity || classroom?.capacity || 40;
   const count = roster?.studentCount || 0;
   const usage = Math.min(100, capacity ? count * 100 / capacity : 0);
@@ -51,7 +31,7 @@ export default function ClassroomRosterDrawer({ open, classroom, onClose, onStud
       <Box id="classroom-roster-print" sx={{ minHeight: "100%", bgcolor: "white" }}>
         <Box sx={{ px: 3, py: 2, borderBottom: "1px solid #edf2f7", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2 }}>
           <Box><Typography variant="h6" fontWeight={800}>{roster?.classroomName || classroom?.name || "Classroom"}</Typography><Typography variant="body2" color="text.secondary">Classroom roster · {roster?.academicYear || classroom?.academicYear?.name || "Academic year unavailable"}</Typography></Box>
-          <Box className="roster-no-print" sx={{ display: "flex", gap: 1 }}><Button startIcon={<DownloadIcon />} onClick={downloadCsv} disabled={!roster?.students?.length}>CSV</Button><Button startIcon={<PrintIcon />} onClick={() => window.print()} disabled={!roster}>Print / Save PDF</Button><IconButton onClick={onClose}><CloseIcon /></IconButton></Box>
+          <Box className="roster-no-print" sx={{ display: "flex", gap: 1 }}><Button startIcon={<PrintIcon />} onClick={() => window.print()} disabled={!roster}>Print / Save PDF</Button><IconButton onClick={onClose}><CloseIcon /></IconButton></Box>
         </Box>
         <Box sx={{ p: 3 }}>
           {loading && <Box sx={{ py: 10, display: "grid", placeItems: "center", gap: 2 }}><CircularProgress /><Typography color="text.secondary">Loading classroom roster…</Typography></Box>}

@@ -18,7 +18,6 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import PlayCircleOutlineIcon from "@mui/icons-material/PlayCircleOutlined";
 import LockClockOutlinedIcon from "@mui/icons-material/LockClockOutlined";
 import ArchiveOutlinedIcon from "@mui/icons-material/ArchiveOutlined";
-import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
 
 const STATUS = {
   PLANNED: { label: "Planned", color: "#0d4fb5", bg: "#e8f1ff", border: "#a9c8f5" },
@@ -31,7 +30,7 @@ function Action({ title, onClick, children, disabled }) {
   return <Tooltip title={title}><span><IconButton size="small" onClick={onClick} disabled={disabled}>{children}</IconButton></span></Tooltip>;
 }
 
-function AcademicYearTable({ timelines = [], canEdit, onEdit, onActivate, onCloseYear, onArchive, onCopy }) {
+function AcademicYearTable({ timelines = [], canEdit, onEdit, onActivate, onCloseYear, onArchive }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -85,7 +84,6 @@ function AcademicYearTable({ timelines = [], canEdit, onEdit, onActivate, onClos
                   {row.status === "PLANNED" && <Action title="Make current" onClick={() => onActivate(row)} disabled={!canEdit}><PlayCircleOutlineIcon fontSize="small" /></Action>}
                   {row.status === "CURRENT" && <Action title="Close academic year" onClick={() => onCloseYear(row)} disabled={!canEdit}><LockClockOutlinedIcon fontSize="small" /></Action>}
                   {row.status === "COMPLETED" && <Action title="Archive academic year" onClick={() => onArchive(row)} disabled={!canEdit}><ArchiveOutlinedIcon fontSize="small" /></Action>}
-                  {row.status !== "ARCHIVED" && <Action title="Copy classrooms and subject allocations" onClick={() => onCopy(row)} disabled={!canEdit}><ContentCopyOutlinedIcon fontSize="small" /></Action>}
                 </TableCell>
               </TableRow>;
             })}

@@ -282,7 +282,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
       <DialogTitle sx={{ fontWeight: 800, color: "primary.main", pb: 1 }}>
         {isEditMode
           ? `Modify Profile: ${employee?.fullName}`
-          : "Register New Institutional Profile"}
+          : "Register New Employee Profile"}
         <Typography
           variant="body2"
           color="text.secondary"
@@ -290,7 +290,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
         >
           {isEditMode
             ? "Update historical registry metrics and classifications."
-            : "Add a new member to the core institution system."}
+            : "Add a new member to the pirivena system."}
         </Typography>
       </DialogTitle>
 
@@ -405,7 +405,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
               <Grid size={{ xs: 12, sm: 9 }}>
                 <TextField
                   name="fullName"
-                  label="Full Official Name"
+                  label="Full Name"
                   fullWidth
                   required
                   value={formData.fullName}
@@ -455,11 +455,11 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
                   required
                   error={Boolean(errors.designation)}
                 >
-                  <InputLabel>Institutional Designation</InputLabel>
+                  <InputLabel>Designation</InputLabel>
                   <Select
                     name="designationId"
                     value={formData.designation.id}
-                    label="Institutional Designation"
+                    label="Designation"
                     onChange={handleChange}
                   >
                     {designations.length === 0 ? (
@@ -513,7 +513,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   name="joinDate"
-                  label="Official Appointment Date"
+                  label="Appointment Date"
                   type="date"
                   fullWidth
                   required
@@ -569,7 +569,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   name="phonePrimary"
-                  label="Primary Contact Mobile"
+                  label="Primary Mobile"
                   fullWidth
                   required
                   value={formData.phonePrimary}
@@ -596,7 +596,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
               <Grid size={{ xs: 12 }}>
                 <TextField
                   name="email"
-                  label="Official Email Core Address"
+                  label="Official Email Address"
                   type="email"
                   fullWidth
                   required
@@ -611,7 +611,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
               <Grid size={{ xs: 12 }}>
                 <TextField
                   name="address"
-                  label="Residential Physical Address"
+                  label="Residential Address"
                   fullWidth
                   multiline
                   rows={2}
