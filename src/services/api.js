@@ -6,73 +6,58 @@ export const getAssetUrl = (path) => {
   return path.startsWith("http") ? path : `${SERVER_URL}${path}`;
 };
 
-// Helper utility to safely fetch the active token passport from browser memory
 const getAuthHeader = () => {
-  const token = localStorage.getItem('token');
-  return token ? { 'Authorization': `Bearer ${token}` } : {};
+  const token = localStorage.getItem("token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
-// 1. The Universal Core Request Handler (Security-Aware Upgrade)
 async function client(endpoint, { body, ...customConfig } = {}) {
-  const headers = { 
+  const headers = {
     "Content-Type": "application/json",
-    ...getAuthHeader() // Automatically extracts and appends the JWT bearer passport 
+    ...getAuthHeader(),
   };
-  
+
   const config = {
     method: body ? "POST" : "GET",
     ...customConfig,
     headers: {
       ...headers,
-      ...customConfig.headers, // Allows specific endpoints to override headers if needed
+      ...customConfig.headers,
     },
   };
 
-  if (body) {
-    config.body = JSON.stringify(body);
+  if (body) config.body = JSON.stringify(body);
+
+  const response = await fetch(`${BASE_URL}${endpoint}`, config);
+
+  if (response.status === 401) {
+    localStorage.removeItem("token");
+    window.dispatchEvent(new Event("auth:expired"));
   }
 
+  if (response.status === 204 || response.headers.get("content-length") === "0") {
+    return null;
+  }
+
+  const rawText = await response.text();
+  let data;
   try {
-    const response = await fetch(`${BASE_URL}${endpoint}`, config);
-
-    if (response.status === 401) {
-      localStorage.removeItem('token');
-      window.dispatchEvent(new Event('auth:expired'));
-    }
-    
-    // Handle structural delete strings or empty responses gracefully
-    if (response.status === 204 || response.headers.get("content-length") === "0") {
-      return null;
-    }
-
-    // Read the incoming payload down the wire as a neutral text block first
-    const rawText = await response.text();
-    let data;
-
-    try {
-      // If the response contains text, attempt to decode it as a standard JSON object
-      data = rawText ? JSON.parse(rawText) : null;
-    } catch {
-      // Parser fallback: If JSON parsing fails, treat the response as a raw string message
-      data = rawText;
-    }
-    
-    if (response.ok) {
-      return data;
-    }
-    
-    // Extract a clear string message from complex backend error objects if necessary
-    const normalizedError = data && typeof data === "object" 
-      ? (data.message || data.error || JSON.stringify(data)) 
-      : data;
-
-    // Reject with the server's processed custom error string
-    throw new Error(normalizedError || `Server responded with status: ${response.status}`);
-  } catch (error) {
-    // Pass down the clear text message so the form catch block can read it directly
-    return Promise.reject(error.message || error);
+    data = rawText ? JSON.parse(rawText) : null;
+  } catch {
+    data = rawText;
   }
+
+  if (response.ok) return data;
+
+  const message = data && typeof data === "object"
+    ? data.message || data.error || JSON.stringify(data)
+    : data;
+  throw new Error(message || `Server responded with status: ${response.status}`);
 }
+
+const queryString = (params = {}) => new URLSearchParams(
+  Object.entries(params).filter(([, value]) => value !== "" && value != null),
+).toString();
 
 async function uploadProfilePicture(resource, id, file) {
   const formData = new FormData();
@@ -91,8 +76,6 @@ async function uploadProfilePicture(resource, id, file) {
   return responseText ? JSON.parse(responseText) : null;
 }
 
-// 2. Organized Domain Services
-
 export const AuthService = {
   login: (credentials) => client("/auth/login", { body: credentials, method: "POST" })
 };
@@ -105,7 +88,6 @@ export const EmployeeService = {
   delete: (id) => client(`/employees/${id}`, { method: "DELETE" }),
   uploadProfilePicture: (id, file) => uploadProfilePicture("employees", id, file),
   
-  // Dynamic Option Hydration Endpoints
   getTitles: () => client("/enums/titles"),
   getDesignations: () => client("/designations"),
   getTeacherGrades: () => client("/enums/teacher-grades"),
@@ -114,8 +96,8 @@ export const EmployeeService = {
 
 export const StudentService = {
   getAll: () => client("/students/report"),
-  getPage: (params = {}) => client(`/students?${new URLSearchParams(Object.entries(params).filter(([, value]) => value !== "" && value != null)).toString()}`),
-  getReport: (params = {}) => client(`/students/report?${new URLSearchParams(Object.entries(params).filter(([, value]) => value !== "" && value != null)).toString()}`),
+  getPage: (params) => client(`/students?${queryString(params)}`),
+  getReport: (params) => client(`/students/report?${queryString(params)}`),
   getById: (id) => client(`/students/${id}`),
   create: (data) => client("/students", { body: data, method: "POST" }),
   update: (id, data) => client(`/students/${id}`, { body: data, method: "PUT" }),
@@ -133,8 +115,8 @@ export const StudentAdmissionService = {
 
 export const GuardianService = {
   getAll: () => client("/guardians/report"),
-  getPage: (params = {}) => client(`/guardians?${new URLSearchParams(Object.entries(params).filter(([, value]) => value !== "" && value != null)).toString()}`),
-  getReport: (params = {}) => client(`/guardians/report?${new URLSearchParams(Object.entries(params).filter(([, value]) => value !== "" && value != null)).toString()}`),
+  getPage: (params) => client(`/guardians?${queryString(params)}`),
+  getReport: (params) => client(`/guardians/report?${queryString(params)}`),
   getById: (id) => client(`/guardians/${id}`),
   getLinkedStudents: (id) => client(`/guardians/${id}/students`),
   getRelationshipSummary: () => client("/guardians/relationship-summary"),
@@ -150,7 +132,7 @@ export const GuardianService = {
 
 export const UserService = {
   getProfile: () => client("/users/me"),
-  getPage: (params = {}) => client(`/users?${new URLSearchParams(Object.entries(params).filter(([, value]) => value !== "" && value != null)).toString()}`),
+  getPage: (params) => client(`/users?${queryString(params)}`),
   getById: (id) => client(`/users/${id}`),
   create: (data) => client("/users", { body: data, method: "POST" }),
   update: (id, data) => client(`/users/${id}`, { body: data, method: "PUT" }),
@@ -182,6 +164,8 @@ export const SubjectService = {
 
 export const ClassroomService = {
   getAll: () => client("/classrooms"),
+  getClassTeacherAssignments: () => client("/classrooms/assigned/class-teacher"),
+  getSubjectTeacherAssignments: () => client("/classrooms/assigned/subject-teacher"),
   create: (data) => client("/classrooms", {body: data, method: "POST"}),
   getById: (id) => client(`/classrooms/${id}`),
   getRoster: (id) => client(`/classrooms/${id}/roster`),
@@ -206,6 +190,7 @@ export const EnrollmentService = {
 export const PromotionService = {
   getPendingCount: () => client("/promotions/pending/count"),
   promoteBatch: (data) => client("/promotions/batch", { body: data, method: "POST" }),
+  undo: (decisionId) => client(`/promotions/${decisionId}`, { method: "DELETE" }),
   getStudentHistory: (studentId) => client(`/promotions/student/${studentId}`),
   getClassroomHistory: (classroomId) => client(`/promotions/classroom/${classroomId}`),
 }

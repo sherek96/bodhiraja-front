@@ -40,7 +40,7 @@ const initialFormState = {
 };
 
 function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
-  const { confirmSave, showSaveSuccess } = useSaveFeedback();
+  const { confirmSave, showSaveSuccess, showError } = useSaveFeedback();
   const isEditMode = Boolean(employee);
 
   // Core Dynamic Form States
@@ -141,7 +141,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
           ].join("-")
         : "";
 
-      setFormData((prev) => ({ ...prev, nic: value, dob: inferredDob || prev.dob }));
+      setFormData((prev) => ({ ...prev, nic: value, dob: prev.dob || inferredDob }));
       if (nicMetadata?.gender === "FEMALE") {
         setErrors((prev) => ({
           ...prev,
@@ -226,10 +226,10 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
           "Database Conflict: This National ID is already assigned to an active staff profile.";
       } else if (serverErrorMessage.includes("Duplicate Phone Number")) {
         incomingServerErrors.phonePrimary =
-          "Database Conflict: This primary mobile number is already taken.";
+          "This mobile number is already in use.";
       } else if (serverErrorMessage.includes("Duplicate Email")) {
         incomingServerErrors.email =
-          "Database Conflict: This email address is already logged on another institutional profile.";
+          "This email address is already in use.";
       } else if (serverErrorMessage.includes("already exists")) {
         // Captures Spring Boot structural role constraints dynamically (e.g., Active Principal counts)
         const cleanMessage = serverErrorMessage
@@ -243,7 +243,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
           .trim();
       } else {
         // Fallback safety route if exception breaks unmapped system logic
-        alert(`System Submission Failure: ${err}`);
+        showError(serverErrorMessage || "Unable to save the employee profile.");
       }
 
       setErrors(incomingServerErrors);
@@ -281,16 +281,14 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
     >
       <DialogTitle sx={{ fontWeight: 800, color: "primary.main", pb: 1 }}>
         {isEditMode
-          ? `Modify Profile: ${employee?.fullName}`
-          : "Register New Employee Profile"}
+          ? `Edit Employee: ${employee?.fullName}`
+          : "Add Employee"}
         <Typography
           variant="body2"
           color="text.secondary"
           sx={{ mt: 0.5, fontWeight: 400 }}
         >
-          {isEditMode
-            ? "Update historical registry metrics and classifications."
-            : "Add a new member to the pirivena system."}
+          {isEditMode ? "Update employee details." : "Enter the employee details below."}
         </Typography>
       </DialogTitle>
 
@@ -315,7 +313,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
             >
               <CircularProgress color="secondary" size={32} />
               <Typography variant="body2" color="text.secondary">
-                Hydrating institutional API arrays...
+                Loading form...
               </Typography>
             </Box>
           ) : (
@@ -364,7 +362,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
               {isEditMode && (
                 <Grid size={{ xs: 12 }}>
                   <TextField
-                    label="System Serial ID (Read Only)"
+                    label="Employee Number"
                     fullWidth
                     variant="filled"
                     value={formData.empNo || ""}
@@ -419,7 +417,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   name="nic"
-                  label="National ID Card Number (NIC)"
+                  label="NIC Number"
                   fullWidth
                   required
                   value={formData.nic}
@@ -443,7 +441,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
                   value={formData.dob}
                   onChange={handleChange}
                   error={Boolean(errors.dob)}
-                  helperText={errors.dob || "Automatically inferred from a valid NIC."}
+                  helperText={errors.dob || "Suggested from NIC when empty. You can edit it."}
                   slotProps={{ inputLabel: { shrink: true } }}
                 />
               </Grid>
@@ -535,11 +533,11 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
                     required
                     error={Boolean(errors.status)}
                   >
-                    <InputLabel>Operational Status Override</InputLabel>
+                    <InputLabel>Status</InputLabel>
                     <Select
                       name="status"
                       value={formData.status}
-                      label="Operational Status Override"
+                      label="Status"
                       onChange={handleChange}
                     >
                       {visibleStatuses.length === 0 ? (
@@ -569,7 +567,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   name="phonePrimary"
-                  label="Primary Mobile"
+                  label="Mobile"
                   fullWidth
                   required
                   value={formData.phonePrimary}
@@ -583,7 +581,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   name="phoneSecondary"
-                  label="WhatsApp Number (Optional)"
+                  label="WhatsApp (Optional)"
                   fullWidth
                   value={formData.phoneSecondary}
                   onChange={handleChange}
@@ -596,7 +594,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
               <Grid size={{ xs: 12 }}>
                 <TextField
                   name="email"
-                  label="Official Email Address"
+                  label="Email"
                   type="email"
                   fullWidth
                   required
@@ -611,7 +609,7 @@ function EmployeeForm({ open, onClose, employee, onSaveSuccess }) {
               <Grid size={{ xs: 12 }}>
                 <TextField
                   name="address"
-                  label="Residential Address"
+                  label="Address"
                   fullWidth
                   multiline
                   rows={2}

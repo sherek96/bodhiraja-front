@@ -17,6 +17,7 @@ import MeetingRoomOutlinedIcon from "@mui/icons-material/MeetingRoomOutlined";
 import { ClassroomService, EmployeeService } from "../../services/api";
 import FormValidationSummary from "../../components/FormValidationSummary";
 import { useSaveFeedback } from "../../context/SaveFeedbackContext";
+import { formatPersonName } from "../../utils/formatters";
 
 function ClassroomForm({ open, onClose, selectedClassroom, activeYear, classrooms = [], onSaveSuccess }) {
   const { confirmSave, showSaveSuccess } = useSaveFeedback();
@@ -213,9 +214,8 @@ function ClassroomForm({ open, onClose, selectedClassroom, activeYear, classroom
             onChange={(event, value) => { setSelectedTeacher(value); setFieldErrors((old) => ({ ...old, teacher: "" })); }}
             getOptionLabel={(option) => {
               if (!option) return "";
-              const title = option.title ? `${option.title}. ` : "";
               const code = option.empNo ? ` (${option.empNo})` : "";
-              return `${title}${option.fullName || "Unnamed Teacher"}${code}`;
+              return `${formatPersonName(option, "Unnamed Teacher")}${code}`;
             }}
             isOptionEqualToValue={(option, value) => option.id === value.id}
             disabled={isSubmitting}

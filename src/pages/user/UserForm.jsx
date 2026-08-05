@@ -14,7 +14,6 @@ import FormLabel from '@mui/material/FormLabel';
 import Autocomplete from '@mui/material/Autocomplete';
 import FormGroup from '@mui/material/FormGroup';
 import Checkbox from '@mui/material/Checkbox';
-import Switch from '@mui/material/Switch';
 import Alert from '@mui/material/Alert';
 
 // Premium Modern UI Icons
@@ -100,7 +99,7 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
           setUnlinkedOptions(students || []);
         }
       } catch (err) {
-        setFormError('Failed to communicate with master entity records.');
+        setFormError('Unable to load available employees or students.');
       } finally {
         setLoadingEntities(false);
       }
@@ -200,7 +199,7 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
       onClose();
       showSaveSuccess(isEditMode ? 'User account updated successfully.' : 'User account created successfully.');
     } catch (err) {
-      setFormError(err.response?.data || err.message || 'An error occurred during transaction routing.');
+      setFormError(err.response?.data || err.message || 'Unable to save the user account.');
     } finally {
       setSubmitting(false);
     }
@@ -230,7 +229,7 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
         {/* HEADER BLOCK */}
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 3, py: 2, borderBottom: '1px solid #edf2f7' }}>
           <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'primary.main' }}>
-            {isEditMode ? 'Modify Login Credentials' : 'Add User Account'}
+            {isEditMode ? 'Edit User Account' : 'Add User Account'}
           </Typography>
           <IconButton onClick={onClose} size="small" sx={{ color: 'text.secondary' }}>
             <CloseIcon fontSize="small" />
@@ -260,7 +259,7 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
           {/* Core Step 2: Unlinked Entity Resolver Dropdown */}
           {isEditMode ? (
             <TextField
-              label={accountType === 'EMPLOYEE' ? "Bound Employee Domain" : "Bound Student Domain"}
+              label={accountType === 'EMPLOYEE' ? "Linked Employee" : "Linked Student"}
               variant="outlined"
               size="small"
               disabled
@@ -282,10 +281,10 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label={accountType === 'EMPLOYEE' ? "Select Unlinked Staff Member" : "Select Unlinked Student"}
+                  label={accountType === 'EMPLOYEE' ? "Select Employee" : "Select Student"}
                   required
                   variant="outlined"
-                  placeholder="Type to run real-time index lookup..."
+                  placeholder="Search by name or number..."
                   onBlur={() => setFieldErrors((old) => ({ ...old, entity: validate().entity || '' }))}
                   error={Boolean(fieldErrors.entity)}
                   helperText={fieldErrors.entity}
@@ -301,7 +300,7 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
               <PersonAddOutlinedIcon color="primary" sx={{ fontSize: 18 }} />
               <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-                Identity Access Handles
+                Login Details
               </Typography>
             </Box>
 
@@ -366,10 +365,10 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
             {accountType === 'STUDENT' ? (
               <Box sx={{ bgcolor: '#f1f5f9', p: 2, borderRadius: '8px', border: '1px dashed #cbd5e1' }}>
                 <Typography variant="caption" color="text.secondary" display="block" sx={{ fontWeight: 500 }}>
-                  Enforced Security Logic System State:
+                  Student role
                 </Typography>
                 <Typography variant="body2" sx={{ fontWeight: 700, color: '#475569', mt: 0.5 }}>
-                  Student entries are securely isolated to the structural domain: <span style={{ color: '#0288d1' }}>ROLE_STUDENT</span>.
+                  Student accounts automatically receive the <span style={{ color: '#0288d1' }}>STUDENT</span> role.
                 </Typography>
               </Box>
             ) : (
@@ -401,27 +400,6 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
             )}
           </Box>
 
-          {/* Core Step 5: System Seat Active Lifecycle Control */}
-          {isEditMode && (
-            <>
-              <Divider />
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', bgcolor: '#f8fafc', p: 2, borderRadius: '12px' }}>
-                <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                    Operational Status Toggle
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    Flip to instantly kill or grant full token authentication clearance.
-                  </Typography>
-                </Box>
-                <Switch
-                  checked={isActive}
-                  onChange={(e) => setIsActive(e.target.checked)}
-                  color="success"
-                />
-              </Box>
-            </>
-          )}
         </Box>
 
         {/* FIXED ACTION STICKY FORM FOOTER */}

@@ -16,6 +16,7 @@ import TablePagination from "@mui/material/TablePagination";
 import MenuItem from "@mui/material/MenuItem";
 import Avatar from "@mui/material/Avatar";
 import { getAssetUrl } from "../../services/api";
+import { formatPersonName } from "../../utils/formatters";
 
 // Premium Modern Icons
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
@@ -178,7 +179,7 @@ function EmployeeTable({ employees = [], onViewClick, onFilteredChange }) {
                 Designation & Rank
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
-                Primary Contact
+                Mobile
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.primary", py: 2 }}>
                 Status
@@ -207,7 +208,7 @@ function EmployeeTable({ employees = [], onViewClick, onFilteredChange }) {
                     variant="body2"
                     sx={{ fontWeight: 500 }}
                   >
-                    No matching registry records found.
+                    No employees found.
                   </Typography>
                 </TableCell>
               </TableRow>
@@ -241,8 +242,7 @@ function EmployeeTable({ employees = [], onViewClick, onFilteredChange }) {
                           variant="body2"
                           sx={{ fontWeight: 600, color: "primary.main" }}
                         >
-                          {row.title ? `${row.title}. ` : ""}
-                          {row.fullName}
+                          {formatPersonName(row)}
                         </Typography>
                         <Typography
                           variant="caption"

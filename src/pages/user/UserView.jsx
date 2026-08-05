@@ -56,11 +56,11 @@ function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCred
   }) : <Typography variant="caption" color="text.secondary">No roles assigned</Typography>;
 
   // Polymorphic Identity Engine: Extract profile specs based on target data map
-  let entityName = "System Operator Account";
-  let entitySubtext = "Administrative Access Core";
-  let registryCodeLabel = "Registry ID";
+  let entityName = "System Account";
+  let entitySubtext = "Administrative Account";
+  let registryCodeLabel = "ID";
   let registryCodeValue = "—";
-  let identityTypeTag = "Unlinked Domain Account";
+  let identityTypeTag = "Unlinked Account";
   let structuralDetails = null;
 
   if (user.employee) {
@@ -68,9 +68,9 @@ function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCred
       ? `${user.employee.title}. ${user.employee.fullName}` 
       : user.employee.fullName;
     entitySubtext = user.employee.designation?.name || "Staff Member";
-    registryCodeLabel = "Employee Number (EmpNo)";
+    registryCodeLabel = "Employee Number";
     registryCodeValue = user.employee.empNo || "—";
-    identityTypeTag = "Institutional Staff Core Profile";
+    identityTypeTag = "Employee Account";
     
     // Employee explicit data details
     structuralDetails = (
@@ -80,19 +80,19 @@ function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCred
           <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: 'monospace' }}>{user.employee.nic || '—'}</Typography>
         </Box>
         <Box>
-          <Typography variant="caption" color="text.secondary" display="block">Official Staff Email Address</Typography>
+          <Typography variant="caption" color="text.secondary" display="block">Email</Typography>
           <Typography variant="body2" sx={{ fontWeight: 600, textTransform: 'lowercase', color: 'primary.main' }}>
-            {user.employee.email || 'No email core bound'}
+            {user.employee.email || 'Not provided'}
           </Typography>
         </Box>
       </>
     );
   } else if (user.student) {
     entityName = getStudentDisplayName(user.student);
-    entitySubtext = "Registered Student";
+    entitySubtext = "Student";
     registryCodeLabel = "Admission Number";
     registryCodeValue = user.student.admissionNo || "—";
-    identityTypeTag = "Student Academic Registry Profile";
+    identityTypeTag = "Student Account";
     
     // Student explicit data details
     structuralDetails = (
@@ -133,7 +133,7 @@ function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCred
       {/* HEADER BAR */}
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 3, py: 2, borderBottom: '1px solid #edf2f7' }}>
         <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'primary.main' }}>
-          Access Control Credentials
+          User Details
         </Typography>
         <IconButton onClick={onClose} size="small" sx={{ color: 'text.secondary' }}>
           <CloseIcon fontSize="small" />
@@ -170,16 +170,16 @@ function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCred
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
             <KeyOutlinedIcon color="primary" sx={{ fontSize: 20 }} />
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-              Authentication Parameters
+              Account Details
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pl: 4 }}>
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">System Security ID (Database PK)</Typography>
+              <Typography variant="caption" color="text.secondary" display="block">User ID</Typography>
               <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: 'monospace' }}>{user.id}</Typography>
             </Box>
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">Account Access Authority Scope</Typography>
+              <Typography variant="caption" color="text.secondary" display="block">Roles</Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>{renderRoleChips()}</Box>
             </Box>
           </Box>
@@ -192,20 +192,20 @@ function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCred
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
             <BadgeOutlinedIcon color="primary" sx={{ fontSize: 20 }} />
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-              Bound Profile Mapping
+              Linked Profile
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pl: 4 }}>
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">Domain Profile Classification</Typography>
+              <Typography variant="caption" color="text.secondary" display="block">Account Type</Typography>
               <Typography variant="body2" sx={{ fontWeight: 700, color: 'secondary.main' }}>{identityTypeTag}</Typography>
             </Box>
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">Account Owner Name</Typography>
+              <Typography variant="caption" color="text.secondary" display="block">Name</Typography>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>{entityName}</Typography>
             </Box>
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">Classification Subtext</Typography>
+              <Typography variant="caption" color="text.secondary" display="block">Designation</Typography>
               <Typography variant="body2" sx={{ fontWeight: 500 }}>{entitySubtext}</Typography>
             </Box>
             <Box>
@@ -263,7 +263,7 @@ function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCred
           {user.isActive ? 'Lock Access' : 'Unlock Access'}
         </Button>
 
-        {/* Edit Security Form Dispatcher */}
+        {/* Role assignment editor */}
         <Button
           variant="contained"
           color="primary"
@@ -281,7 +281,7 @@ function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCred
             '&:hover': { bgcolor: '#1a202c', boxShadow: 'none' }
           }}
         >
-          Modify Access
+          Edit Roles
         </Button>
       </Box>
     </Drawer>

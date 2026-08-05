@@ -33,7 +33,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 // Import your hook to listen to the user information broadcast
 import { useAuth } from "../context/AuthContext";
 import { ClassroomService, EmployeeService, GuardianService, LibraryService, StudentService, getAssetUrl } from "../services/api";
-import { canAccess } from "../security/accessControl";
+import { canAccess, getRoleNames } from "../security/accessControl";
 
 const drawerWidth = 240;
 
@@ -153,20 +153,20 @@ function Navbar({ currentTab, onLogout, setCurrentTab }) {
     }
   };
 
-  // SAFE COMPATIBILITY UTILITY: Extracts the string representation of your user's role.
   const displayRole = () => {
     if (!user?.roles || user.roles.length === 0) return "No Role";
-    const primaryRole = user.roles[0];
-    if (
-      primaryRole &&
-      typeof primaryRole === "object" &&
-      "authority" in primaryRole
-    ) {
-      return primaryRole.authority.replace("ROLE_", "");
-    }
-    return typeof primaryRole === "string"
-      ? primaryRole.replace("ROLE_", "")
-      : "User";
+    const roleNames = getRoleNames(user.roles);
+    const priority = ["ADMIN", "PRINCIPAL", "VICEPRINCIPAL", "LIBRARIAN", "TEACHER", "STUDENT"];
+    const primaryRole = priority.find((role) => roleNames.includes(role));
+    const labels = {
+      ADMIN: "Admin",
+      PRINCIPAL: "Principal",
+      VICEPRINCIPAL: "Vice Principal",
+      LIBRARIAN: "Librarian",
+      TEACHER: "Teacher",
+      STUDENT: "Student",
+    };
+    return labels[primaryRole] || "User";
   };
 
   return (

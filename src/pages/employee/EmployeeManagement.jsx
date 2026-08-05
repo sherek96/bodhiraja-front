@@ -18,9 +18,11 @@ import EmployeeView from "./EmployeeView";
 import EmployeeForm from "./EmployeeForm";
 import { useAuth } from "../../context/AuthContext";
 import { canManage } from "../../security/accessControl";
+import { useSaveFeedback } from "../../context/SaveFeedbackContext";
 
 function EmployeeManagement() {
   const { user } = useAuth();
+  const { confirmSave, showSaveSuccess, showError } = useSaveFeedback();
   const hasFullAccess = canManage(user?.roles, "Employees");
   // 1. Core Network Lifecycle States
   const [employees, setEmployees] = useState([]);
@@ -53,7 +55,7 @@ function EmployeeManagement() {
     } catch (err) {
       console.error("Backend connection failure:", err);
       setError(
-        err || "Failed to establish connection to Spring Boot server.",
+        err || "Unable to load employees.",
       );
     } finally {
       setLoading(false);
@@ -67,9 +69,7 @@ function EmployeeManagement() {
 
   // 4. SOFT DELETE / DEACTIVATE Request: Handled cleanly via Service contract
   const handleSoftDelete = async (employee) => {
-    const confirmDeactivation = window.confirm(
-      `Are you sure you want to deactivate the institutional profile for ${employee.fullName}?`,
-    );
+    const confirmDeactivation = await confirmSave({ title: "Deactivate employee", message: `${employee.fullName} will be marked inactive.`, severity: "warning", notice: "The linked login account will also be disabled.", confirmLabel: "Deactivate" });
 
     if (!confirmDeactivation) return;
 
@@ -81,19 +81,20 @@ function EmployeeManagement() {
       setIsDrawerOpen(false); 
       setSelectedEmployee(null); 
       await fetchEmployees(); // Trigger instant dashboard refresh loop
+      showSaveSuccess(`${employee.fullName} was deactivated.`);
     } catch (err) {
       console.error("Soft-delete transmission error:", err);
-      alert(`System Error: ${err}`);
+      showError(err?.message || String(err) || "Unable to deactivate the employee.");
     }
   };
 
   // 5. Dynamic Summary KPI Metrics
   const totalStaff = employees.length;
   const activeStaff = employees.filter((emp) => emp.status === "ACTIVE").length;
-  const teacherCount = employees.filter(
-    (emp) => emp.designation?.name === "Teacher",
+  const monkCount = employees.filter((employee) =>
+    String(employee.title || "").toUpperCase() === "VEN",
   ).length;
-  const nonTeacherCount = totalStaff - teacherCount;
+  const layCount = totalStaff - monkCount;
 
   // 6. Navigation Control Passers
   const handleViewProfile = (employee) => {
@@ -113,11 +114,10 @@ function EmployeeManagement() {
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
         <Button variant="outlined" startIcon={<PrintOutlinedIcon />} onClick={printReport} disabled={loading || reportEmployees.length === 0} sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}>Print</Button>
 
-        <Button
+        {hasFullAccess && <Button
           variant="contained"
           disableElevation
           startIcon={<AddIcon />}
-          disabled={!hasFullAccess}
           onClick={() => {
             setSelectedEmployee(null);
             setIsFormOpen(true);
@@ -135,7 +135,7 @@ function EmployeeManagement() {
           }}
         >
           Add Employee
-        </Button>
+        </Button>}
       </Box>
 
       {/* KPI Monitor Matrix */}
@@ -159,7 +159,7 @@ function EmployeeManagement() {
                   letterSpacing: "0.5px",
                 }}
               >
-                Total Registered Staff
+                Total Staff
               </Typography>
               <Typography
                 variant="h3"
@@ -229,7 +229,7 @@ function EmployeeManagement() {
                   letterSpacing: "0.5px",
                 }}
               >
-                Teachers / Other Staff Split
+                Monk / Lay Split
               </Typography>
               <Typography
                 variant="h3"
@@ -238,7 +238,7 @@ function EmployeeManagement() {
                 {loading ? (
                   <CircularProgress size={24} color="inherit" />
                 ) : (
-                  `${teacherCount} / ${nonTeacherCount}`
+                  `${monkCount} / ${layCount}`
                 )}
               </Typography>
             </Box>
@@ -258,7 +258,7 @@ function EmployeeManagement() {
         }}
       >
         <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
-          Institutional Registry Records
+          Employee Records
         </Typography>
 
         {loading && (
@@ -278,7 +278,7 @@ function EmployeeManagement() {
               color="text.secondary"
               sx={{ fontWeight: 500 }}
             >
-              Fetching real-time dataset from secure API...
+              Loading employees...
             </Typography>
           </Box>
         )}
@@ -290,7 +290,7 @@ function EmployeeManagement() {
               variant="filled"
               sx={{ borderRadius: "10px" }}
             >
-              {error} — Verify Spring Boot status and CORS rules.
+              {error}
             </Alert>
           </Box>
         )}

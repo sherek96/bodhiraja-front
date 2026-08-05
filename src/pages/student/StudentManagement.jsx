@@ -19,7 +19,7 @@ import StudentView from "./StudentView";
 import StudentForm from "./StudentForm";
 import StudentReports from "./StudentReports";
 import { useAuth } from "../../context/AuthContext";
-import { canManage } from "../../security/accessControl";
+import { canAccess, canManage, hasRole } from "../../security/accessControl";
 import { useSaveFeedback } from "../../context/SaveFeedbackContext";
 import { getStudentDisplayName } from "../../utils/studentNames";
 
@@ -27,6 +27,8 @@ function StudentManagement() {
   const { user } = useAuth();
   const { confirmSave, showSaveSuccess, showError } = useSaveFeedback();
   const hasFullAccess = canManage(user?.roles, "Students");
+  const showGuardian = canAccess(user?.roles, "Guardians");
+  const showLibraryHistory = canManage(user?.roles, "Library") || hasRole(user?.roles, "STUDENT");
   // 1. Core Network Lifecycle States
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -57,7 +59,7 @@ function StudentManagement() {
     } catch (err) {
       console.error("Backend connection failure:", err);
       setError(
-        err || "Failed to establish connection to Spring Boot server.",
+        err || "Unable to load students.",
       );
     } finally {
       setLoading(false);
@@ -70,7 +72,13 @@ function StudentManagement() {
     return () => window.clearTimeout(timer);
   }, [fetchStudents]);
 
-  useEffect(() => { GuardianService.getAll().then((data) => setGuardians(data || [])).catch(() => setGuardians([])); }, []);
+  useEffect(() => {
+    if (!showGuardian) {
+      setGuardians([]);
+      return;
+    }
+    GuardianService.getAll().then((data) => setGuardians(data || [])).catch(() => setGuardians([]));
+  }, [showGuardian]);
 
   const handleQueryChange = useCallback((nextQuery) => {
     setQuery((currentQuery) => {
@@ -127,12 +135,11 @@ function StudentManagement() {
     <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
       {/* Top Action Controls Bar */}
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
-        <Button variant="outlined" startIcon={<AssessmentOutlinedIcon />} onClick={() => setReportsOpen(true)} sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}>Reports</Button>
-        <Button
+        {hasFullAccess && <Button variant="outlined" startIcon={<AssessmentOutlinedIcon />} onClick={() => setReportsOpen(true)} sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}>Reports</Button>}
+        {hasFullAccess && <Button
           variant="contained"
           disableElevation
           startIcon={<AddIcon />}
-          disabled={!hasFullAccess}
           onClick={() => {
             setSelectedStudent(null);
             setIsFormOpen(true);
@@ -150,7 +157,7 @@ function StudentManagement() {
           }}
         >
           Register Student
-        </Button>
+        </Button>}
       </Box>
 
       {/* Dynamic KPI Monitor Matrix */}
@@ -159,7 +166,7 @@ function StudentManagement() {
           <Card elevation={0} sx={{ border: "1px solid #edf2f7", borderRadius: "14px", bgcolor: "white" }}>
             <Box sx={{ p: 3 }}>
               <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.5px" }}>
-                Total Enrolled Students
+                Total Students
               </Typography>
               <Typography variant="h3" sx={{ fontWeight: 800, mt: 1, color: "primary.main" }}>
                 {loading ? <CircularProgress size={24} color="inherit" /> : totalStudents}
@@ -198,14 +205,14 @@ function StudentManagement() {
       {/* Main Table Workspace */}
       <Card elevation={0} sx={{ p: 4, minHeight: "350px", border: "1px solid #edf2f7", borderRadius: "16px", bgcolor: "white" }}>
         <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
-          Student Institutional Registry
+          Student Registry
         </Typography>
 
         {loading && !hasLoaded && (
           <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", py: 8, gap: 2 }}>
             <CircularProgress color="secondary" />
             <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-              Fetching academic logs from secure database...
+              Loading students...
             </Typography>
           </Box>
         )}
@@ -213,7 +220,7 @@ function StudentManagement() {
         {error && (
           <Box sx={{ py: 2 }}>
             <Alert severity="error" variant="filled" sx={{ borderRadius: "10px" }}>
-              {error} — Verify Spring Boot status and CORS filters.
+              {error}
             </Alert>
           </Box>
         )}
@@ -227,6 +234,7 @@ function StudentManagement() {
             page={page}
             rowsPerPage={rowsPerPage}
             guardianOptions={guardians}
+            showGuardian={showGuardian}
             onQueryChange={handleQueryChange}
             onPageChange={setPage}
             onRowsPerPageChange={(size) => { setRowsPerPage(size); setPage(0); }}
@@ -248,6 +256,8 @@ function StudentManagement() {
         onEditClick={handleEditStudent}
         onDeleteClick={handleSoftDelete}
         canManage={hasFullAccess}
+        showGuardian={showGuardian}
+        showLibrary={showLibraryHistory}
       />
 
       {/* Registration & Mutation Modal Dialog */}
@@ -260,7 +270,7 @@ function StudentManagement() {
         student={selectedStudent}
         onSaveSuccess={fetchStudents}
       />
-      <StudentReports open={reportsOpen} onClose={() => setReportsOpen(false)} filters={query} />
+      {hasFullAccess && <StudentReports open={reportsOpen} onClose={() => setReportsOpen(false)} filters={query} />}
     </Box>
   );
 }

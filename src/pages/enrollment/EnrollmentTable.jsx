@@ -83,7 +83,7 @@ function EnrollmentTable({ enrollments = [], onEditClick, onDeleteClick, canMana
           <TableHead sx={{ bgcolor: "#f8fafc" }}>
             <TableRow>
               <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "12%" }}>
-                Track ID
+                ID
               </TableCell>
               <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: "34%" }}>
                 Student
@@ -106,7 +106,7 @@ function EnrollmentTable({ enrollments = [], onEditClick, onDeleteClick, canMana
           <TableBody>
             {filteredEnrollments.length > 0 ? (
               filteredEnrollments.map((enrollment) => {
-                const enrollmentStatus = enrollment.status || (enrollment.isActive === false ? "COMPLETED" : "ACTIVE");
+                const enrollmentStatus = enrollment.status;
                 const statusConfig = ENROLLMENT_STATUS_CONFIG[enrollmentStatus] || ENROLLMENT_STATUS_CONFIG.COMPLETED;
                 const typeConfig =
                   STUDENT_TYPE_CONFIG[enrollment.student?.studentType] || {
@@ -179,12 +179,11 @@ function EnrollmentTable({ enrollments = [], onEditClick, onDeleteClick, canMana
                     </TableCell>
 
                     <TableCell align="right" sx={{ pr: 2 }}>
-                      <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
+                      {canManage && enrollmentStatus === "ACTIVE" && <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
                         <Tooltip title="Modify Enrollment" arrow>
                           <span>
                           <IconButton
                             size="small"
-                            disabled={!canManage || enrollmentStatus !== "ACTIVE"}
                             onClick={() => onEditClick(enrollment)}
                             sx={{ color: "text.secondary", "&:hover": { color: "primary.main" } }}
                           >
@@ -197,7 +196,6 @@ function EnrollmentTable({ enrollments = [], onEditClick, onDeleteClick, canMana
                           <span>
                           <IconButton
                             size="small"
-                            disabled={!canManage || enrollmentStatus !== "ACTIVE"}
                             onClick={() => onDeleteClick(enrollment)}
                             sx={{ color: "text.secondary", "&:hover": { color: "error.main" } }}
                           >
@@ -205,7 +203,7 @@ function EnrollmentTable({ enrollments = [], onEditClick, onDeleteClick, canMana
                           </IconButton>
                           </span>
                         </Tooltip>
-                      </Box>
+                      </Box>}
                     </TableCell>
                   </TableRow>
                 );

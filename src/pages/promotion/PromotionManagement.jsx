@@ -35,10 +35,12 @@ function PromotionManagement() {
   const [decisionReason, setDecisionReason] = useState("");
   const [remarks, setRemarks] = useState("");
   const [enrollments, setEnrollments] = useState([]);
+  const [decisions, setDecisions] = useState([]);
   const [selectedStudentIds, setSelectedStudentIds] = useState([]);
   const [loadingClassrooms, setLoadingClassrooms] = useState(true);
   const [loadingRoster, setLoadingRoster] = useState(false);
   const [promoting, setPromoting] = useState(false);
+  const [undoingId, setUndoingId] = useState(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -58,6 +60,7 @@ function PromotionManagement() {
   useEffect(() => {
     const loadRoster = async () => {
       setEnrollments([]);
+      setDecisions([]);
       setSelectedStudentIds([]);
       setSuccess("");
       if (!sourceClassroom) return;
@@ -65,9 +68,13 @@ function PromotionManagement() {
       setLoadingRoster(true);
       setError("");
       try {
-        const data = await EnrollmentService.getByClassroom(sourceClassroom.id);
-        setEnrollments((data || []).filter((enrollment) =>
-          enrollment.isActive !== false && (enrollment.status || "ACTIVE") === "ACTIVE"));
+        const [roster, history] = await Promise.all([
+          EnrollmentService.getByClassroom(sourceClassroom.id),
+          PromotionService.getClassroomHistory(sourceClassroom.id),
+        ]);
+        setEnrollments((roster || []).filter((enrollment) =>
+          enrollment.status === "ACTIVE"));
+        setDecisions(history || []);
       } catch (err) {
         setError(err.message || err || "Unable to load the source classroom roster.");
       } finally {
@@ -78,7 +85,7 @@ function PromotionManagement() {
   }, [sourceClassroom]);
 
   const sourceOptions = useMemo(() => classrooms.filter((classroom) =>
-    (classroom.academicYear?.status || (classroom.academicYear?.isCurrent ? "CURRENT" : "")) === "CURRENT"
+    classroom.academicYear?.status === "CURRENT"
     && (classroom.status || "ACTIVE") === "ACTIVE"), [classrooms]);
   const destinationOptions = useMemo(() => classrooms.filter((classroom) =>
     classroom.id !== sourceClassroom?.id
@@ -151,11 +158,37 @@ function PromotionManagement() {
       setSelectedStudentIds([]);
       const data = await EnrollmentService.getByClassroom(sourceClassroom.id);
       setEnrollments((data || []).filter((enrollment) =>
-        enrollment.isActive !== false && (enrollment.status || "ACTIVE") === "ACTIVE"));
+        enrollment.status === "ACTIVE"));
+      setDecisions((await PromotionService.getClassroomHistory(sourceClassroom.id)) || []);
     } catch (err) {
       setError(err.message || err || "Unable to complete roster promotion.");
     } finally {
       setPromoting(false);
+    }
+  };
+
+  const handleUndo = async (decision) => {
+    const confirmed = await confirmSave({
+      title: "Undo promotion",
+      message: `Return ${getStudentDisplayName(decision.student)} to ${decision.sourceClassroom?.name} and remove the ${decision.destinationClassroom?.name} enrollment?`,
+    });
+    if (!confirmed) return;
+
+    setUndoingId(decision.id);
+    setError("");
+    try {
+      await PromotionService.undo(decision.id);
+      const [roster, history] = await Promise.all([
+        EnrollmentService.getByClassroom(sourceClassroom.id),
+        PromotionService.getClassroomHistory(sourceClassroom.id),
+      ]);
+      setEnrollments((roster || []).filter((enrollment) => enrollment.status === "ACTIVE"));
+      setDecisions(history || []);
+      showSaveSuccess("Promotion undone successfully.");
+    } catch (err) {
+      setError(err.message || err || "Unable to undo the promotion.");
+    } finally {
+      setUndoingId(null);
     }
   };
 
@@ -198,10 +231,20 @@ function PromotionManagement() {
 
         {loadingRoster ? <Box sx={{ py: 8, display: "grid", placeItems: "center", gap: 2 }}><CircularProgress color="secondary" /><Typography variant="body2" color="text.secondary">Loading source roster...</Typography></Box> : (
           <TableContainer sx={{ border: "1px solid #edf2f7", borderRadius: "12px" }}><Table sx={{ minWidth: 650 }} aria-label="student promotion roster"><TableHead sx={{ bgcolor: "#f8fafc" }}><TableRow><TableCell padding="checkbox"><Checkbox checked={enrollments.length > 0 && selectedCount === enrollments.length} indeterminate={selectedCount > 0 && selectedCount < enrollments.length} onChange={(event) => toggleAll(event.target.checked)} /></TableCell><TableCell sx={{ fontWeight: 700, color: "text.secondary" }}>Student</TableCell><TableCell sx={{ fontWeight: 700, color: "text.secondary" }}>Admission No</TableCell><TableCell align="right" sx={{ fontWeight: 700, color: "text.secondary", pr: 3 }}>Current Status</TableCell></TableRow></TableHead><TableBody>
-            {enrollments.length ? enrollments.map((enrollment) => { const isActive = enrollment.isActive !== false; return <TableRow key={enrollment.id} hover selected={selectedStudentIds.includes(enrollment.student?.id)} onClick={() => enrollment.student?.id && toggleStudent(enrollment.student.id)} sx={{ cursor: "pointer" }}><TableCell padding="checkbox"><Checkbox checked={selectedStudentIds.includes(enrollment.student?.id)} /></TableCell><TableCell><Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}><SchoolOutlinedIcon sx={{ color: "secondary.main", fontSize: 20 }} /><Typography variant="body2" sx={{ fontWeight: 600 }}>{getStudentDisplayName(enrollment.student)}</Typography></Box></TableCell><TableCell><Typography variant="body2" sx={{ fontFamily: "monospace", fontWeight: 600, color: "text.secondary" }}>{enrollment.student?.admissionNo || "N/A"}</Typography></TableCell><TableCell align="right" sx={{ pr: 3 }}><Chip label={isActive ? "Active" : "Inactive"} size="small" sx={{ borderRadius: "6px", fontWeight: 700, bgcolor: isActive ? "rgba(46, 125, 50, 0.08)" : "rgba(113, 128, 150, 0.12)", color: isActive ? "#2e7d32" : "#4a5568" }} /></TableCell></TableRow>; }) : <TableRow><TableCell colSpan={4} align="center" sx={{ py: 8 }}><MeetingRoomOutlinedIcon sx={{ color: "text.disabled", mb: 1 }} /><Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>No registered students are available in this classroom.</Typography></TableCell></TableRow>}
+            {enrollments.length ? enrollments.map((enrollment) => <TableRow key={enrollment.id} hover selected={selectedStudentIds.includes(enrollment.student?.id)} onClick={() => enrollment.student?.id && toggleStudent(enrollment.student.id)} sx={{ cursor: "pointer" }}><TableCell padding="checkbox"><Checkbox checked={selectedStudentIds.includes(enrollment.student?.id)} /></TableCell><TableCell><Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}><SchoolOutlinedIcon sx={{ color: "secondary.main", fontSize: 20 }} /><Typography variant="body2" sx={{ fontWeight: 600 }}>{getStudentDisplayName(enrollment.student)}</Typography></Box></TableCell><TableCell><Typography variant="body2" sx={{ fontFamily: "monospace", fontWeight: 600, color: "text.secondary" }}>{enrollment.student?.admissionNo || "N/A"}</Typography></TableCell><TableCell align="right" sx={{ pr: 3 }}><Chip label="Active" size="small" sx={{ borderRadius: "6px", fontWeight: 700, bgcolor: "rgba(46, 125, 50, 0.08)", color: "#2e7d32" }} /></TableCell></TableRow>) : <TableRow><TableCell colSpan={4} align="center" sx={{ py: 8 }}><MeetingRoomOutlinedIcon sx={{ color: "text.disabled", mb: 1 }} /><Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>No registered students are available in this classroom.</Typography></TableCell></TableRow>}
           </TableBody></Table></TableContainer>
         )}
       </Card>
+
+      {sourceClassroom && decisions.length > 0 && <Card elevation={0} sx={{ p: 3, border: "1px solid #edf2f7", borderRadius: "16px", bgcolor: "white" }}>
+        <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Recorded Decisions</Typography>
+        <TableContainer sx={{ border: "1px solid #edf2f7", borderRadius: "12px" }}><Table><TableHead sx={{ bgcolor: "#f8fafc" }}><TableRow><TableCell>Student</TableCell><TableCell>Outcome</TableCell><TableCell>Destination</TableCell><TableCell>Date</TableCell><TableCell align="right">Action</TableCell></TableRow></TableHead><TableBody>
+          {decisions.map((decision) => {
+            const reversible = ["PROMOTED", "REPEATING"].includes(decision.outcome) && decision.nextAcademicYear?.status === "PLANNED";
+            return <TableRow key={decision.id}><TableCell>{getStudentDisplayName(decision.student)}</TableCell><TableCell><Chip size="small" label={decision.outcome?.replaceAll("_", " ")} /></TableCell><TableCell>{decision.destinationClassroom?.name || "—"}</TableCell><TableCell>{decision.decisionDate}</TableCell><TableCell align="right">{reversible && <Button color="error" size="small" onClick={() => handleUndo(decision)} disabled={undoingId === decision.id}>{undoingId === decision.id ? "Undoing..." : "Undo"}</Button>}</TableCell></TableRow>;
+          })}
+        </TableBody></Table></TableContainer>
+      </Card>}
     </Box>
   );
 }

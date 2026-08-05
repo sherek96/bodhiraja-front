@@ -13,9 +13,11 @@ import EnrollmentForm from "./EnrollmentForm";
 import { getStudentDisplayName } from "../../utils/studentNames";
 import { useAuth } from "../../context/AuthContext";
 import { canManage } from "../../security/accessControl";
+import { useSaveFeedback } from "../../context/SaveFeedbackContext";
 
 function EnrollmentManagement() {
   const { user } = useAuth();
+  const { confirmSave, showSaveSuccess, showError } = useSaveFeedback();
   const hasFullAccess = canManage(user?.roles, "Enrollments");
   const [enrollments, setEnrollments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -34,7 +36,7 @@ function EnrollmentManagement() {
       setError(
         err.message ||
           err ||
-          "Failed to load enrollment records from the Spring Boot registry."
+          "Unable to load enrollments."
       );
     } finally {
       setLoading(false);
@@ -48,9 +50,7 @@ function EnrollmentManagement() {
   const handleDeleteEnrollment = async (enrollment) => {
     const studentName = getStudentDisplayName(enrollment.student, "this student");
     const classroomName = enrollment.classroom?.name || "this classroom";
-    const confirmDeletion = window.confirm(
-      `Withdraw ${studentName} from ${classroomName}? The enrollment and its academic history will be retained.`
-    );
+    const confirmDeletion = await confirmSave({ title: "Withdraw enrollment", message: `Withdraw ${studentName} from ${classroomName}?`, severity: "warning", notice: "The enrollment and its academic history will be retained.", confirmLabel: "Withdraw" });
 
     if (!confirmDeletion) return;
 
@@ -58,9 +58,10 @@ function EnrollmentManagement() {
       await EnrollmentService.delete(enrollment.id);
       setSelectedEnrollment(null);
       await fetchEnrollments();
+      showSaveSuccess(`${studentName} was withdrawn from ${classroomName}.`);
     } catch (err) {
       console.error("Enrollment cancellation failed:", err);
-      alert(`System Repository Error: ${err}`);
+      showError(err?.message || String(err) || "Unable to withdraw the enrollment.");
     }
   };
 
@@ -72,11 +73,10 @@ function EnrollmentManagement() {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
-        <Button
+        {hasFullAccess && <Button
           variant="contained"
           disableElevation
           startIcon={<AddIcon />}
-          disabled={!hasFullAccess}
           onClick={() => {
             setSelectedEnrollment(null);
             setIsFormOpen(true);
@@ -94,7 +94,7 @@ function EnrollmentManagement() {
           }}
         >
           Enroll Student
-        </Button>
+        </Button>}
       </Box>
 
       <Card
@@ -129,7 +129,7 @@ function EnrollmentManagement() {
           >
             <CircularProgress color="secondary" />
             <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-              Streaming enrollment registry records...
+              Loading enrollments...
             </Typography>
           </Box>
         )}

@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { Alert, Box, Button, Card, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import LocalLibraryOutlinedIcon from "@mui/icons-material/LocalLibraryOutlined";
-import { EmployeeService, FinanceService, LibraryService, StudentService } from "../../services/api";
+import { EmployeeService, LibraryService, StudentService } from "../../services/api";
 import { useSaveFeedback } from "../../context/SaveFeedbackContext";
 import { useAuth } from "../../context/AuthContext";
-import { canAccess, canManage } from "../../security/accessControl";
+import { canAccess, canManage, getRoleNames } from "../../security/accessControl";
 import LibraryDashboard from "./LibraryDashboard";
 import BookTable from "./BookTable";
 import MemberTable from "./MemberTable";
@@ -16,12 +16,14 @@ import IssueBookForm from "./IssueBookForm";
 import ReturnBookForm from "./ReturnBookForm";
 import LibraryDetailDrawer from "./LibraryDetailDrawer";
 
-const emptyData = { categories: [], books: [], members: [], lendings: [], students: [], employees: [], pools: [], incomeCategories: [] };
+const emptyData = { categories: [], books: [], members: [], lendings: [], students: [], employees: [] };
 
 function LibraryManagement() {
   const { confirmSave, showSaveSuccess } = useSaveFeedback();
   const { user } = useAuth();
   const hasFullAccess = canManage(user?.roles, "Library");
+  const roleNames = getRoleNames(user?.roles);
+  const booksOnly = (roleNames.includes("TEACHER") || roleNames.includes("STUDENT")) && !hasFullAccess;
   const [data, setData] = useState(emptyData);
   const [tab, setTab] = useState("books");
   const [form, setForm] = useState(null);
@@ -37,13 +39,11 @@ function LibraryManagement() {
     setLoading(true);
     setError("");
     try {
-      const [categories, books, members, lendings, students, employees, pools, incomeCategories] = await Promise.all([
-        LibraryService.getCategories(), LibraryService.getBooks(), LibraryService.getMembers(), LibraryService.getLendings(),
-        StudentService.getAll(), canAccess(user?.roles, "Employees") ? EmployeeService.getAll() : Promise.resolve([]),
-        hasFullAccess ? FinanceService.getPools() : Promise.resolve([]),
-        hasFullAccess ? FinanceService.getIncomeCategories() : Promise.resolve([]),
+      const [categories, books, members, lendings, students, employees] = await Promise.all([
+        LibraryService.getCategories(), LibraryService.getBooks(), booksOnly ? Promise.resolve([]) : LibraryService.getMembers(), booksOnly ? Promise.resolve([]) : LibraryService.getLendings(),
+        booksOnly ? Promise.resolve([]) : StudentService.getAll(), !booksOnly && canAccess(user?.roles, "Employees") ? EmployeeService.getAll() : Promise.resolve([]),
       ]);
-      setData({ categories: categories || [], books: books || [], members: members || [], lendings: lendings || [], students: students || [], employees: employees || [], pools: pools || [], incomeCategories: incomeCategories || [] });
+      setData({ categories: categories || [], books: books || [], members: members || [], lendings: lendings || [], students: students || [], employees: employees || [] });
     } catch (err) {
       setError(err.message || "Unable to load library records.");
     } finally {
@@ -104,7 +104,7 @@ function LibraryManagement() {
   const saveCategory = () => runMutation({ title: "Confirm category", message: `Create the “${category.name}” category?` }, () => LibraryService.createCategory(category), "Book category added successfully.");
   const openForm = (type, item = null) => { setSelected(item); setForm(type); setDetail(null); };
 
-  const tabs = [
+  const tabs = booksOnly ? [{ key: "books", label: "Books" }] : [
     { key: "books", label: "Books" },
     { key: "members", label: "Members" },
     { key: "lendings", label: "Lendings" },
@@ -112,15 +112,15 @@ function LibraryManagement() {
   ];
 
   return <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-    <LibraryDashboard books={data.books} lendings={data.lendings} />
+    {!booksOnly && <LibraryDashboard books={data.books} lendings={data.lendings} />}
     <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1.25, flexWrap: "wrap" }}>
       {hasFullAccess && <><Button variant="outlined" startIcon={<AddIcon />} onClick={() => { setCategory({ name: "", description: "" }); setCategoryOpen(true); }}>Category</Button><Button variant="outlined" startIcon={<AddIcon />} onClick={() => openForm("member")}>Member</Button><Button variant="outlined" startIcon={<AddIcon />} onClick={() => openForm("book")}>Book</Button><Button variant="contained" startIcon={<AddIcon />} onClick={() => openForm("issue")} color="secondary">Issue book</Button></>}
     </Box>
     <Card elevation={0} sx={{ p: { xs: 2, md: 3 }, border: "1px solid #edf2f7", borderRadius: "16px" }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, flexWrap: "wrap", mb: 3 }}><Box sx={{ display: "flex", gap: 1.5, alignItems: "center" }}><LocalLibraryOutlinedIcon color="secondary" /><Box><Typography variant="h6" fontWeight={800}>Library management</Typography><Typography variant="body2" color="text.secondary">Inventory, member access, circulation, overdue records, and fines.</Typography></Box></Box><Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>{tabs.map((item) => <Button key={item.key} variant={tab === item.key ? "contained" : "text"} color={item.key === "overdue" && tab === item.key ? "error" : "primary"} onClick={() => setTab(item.key)} sx={{ textTransform: "none", borderRadius: "8px" }}>{item.label}</Button>)}</Box></Box>
+      <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, flexWrap: "wrap", mb: 3 }}><Box sx={{ display: "flex", gap: 1.5, alignItems: "center" }}><LocalLibraryOutlinedIcon color="secondary" /><Box><Typography variant="h6" fontWeight={800}>Library</Typography><Typography variant="body2" color="text.secondary">{booksOnly ? "View book titles and available copies." : "Manage books, members, loans, overdue books, and fines."}</Typography></Box></Box><Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>{tabs.map((item) => <Button key={item.key} variant={tab === item.key ? "contained" : "text"} color={item.key === "overdue" && tab === item.key ? "error" : "primary"} onClick={() => setTab(item.key)} sx={{ textTransform: "none", borderRadius: "8px" }}>{item.label}</Button>)}</Box></Box>
       {error && <Alert severity="error" variant="filled" sx={{ mb: 2 }}>{error}</Alert>}
       {loading ? <Box sx={{ py: 8, display: "grid", placeItems: "center" }}><CircularProgress color="secondary" /></Box> : <>
-        {tab === "books" && <BookTable books={data.books} canManage={hasFullAccess} onView={(item) => setDetail({ type: "book", item })} onEdit={(item) => openForm("book", item)} onDelete={deleteBook} />}
+        {tab === "books" && <BookTable books={data.books} canManage={hasFullAccess} limitedView={booksOnly} onView={(item) => setDetail({ type: "book", item })} onEdit={(item) => openForm("book", item)} onDelete={deleteBook} />}
         {tab === "members" && <MemberTable members={data.members} canManage={hasFullAccess} onView={(item) => setDetail({ type: "member", item })} onStatusChange={changeMemberStatus} />}
         {tab === "lendings" && <LendingTable lendings={data.lendings} canManage={hasFullAccess} onView={(item) => setDetail({ type: "lending", item })} onReturn={(item) => openForm("return", item)} />}
         {tab === "overdue" && <LendingTable lendings={data.lendings} overdueOnly canManage={hasFullAccess} onView={(item) => setDetail({ type: "lending", item })} onReturn={(item) => openForm("return", item)} />}
@@ -130,8 +130,8 @@ function LibraryManagement() {
     {form === "book" && <BookForm open book={selected} categories={data.categories} saving={saving} onClose={() => setForm(null)} onSubmit={saveBook} />}
     {form === "member" && <MemberForm open members={data.members} students={data.students} employees={data.employees} saving={saving} onClose={() => setForm(null)} onSubmit={saveMember} />}
     {form === "issue" && <IssueBookForm open books={data.books} members={data.members} saving={saving} onClose={() => setForm(null)} onSubmit={issueBook} />}
-    {form === "return" && <ReturnBookForm open lending={selected} pools={data.pools} incomeCategories={data.incomeCategories} saving={saving} onClose={() => setForm(null)} onSubmit={returnBook} />}
-    <LibraryDetailDrawer detail={detail} canManage={hasFullAccess} onClose={() => setDetail(null)} onEdit={(item) => openForm(detail.type, item)} />
+    {form === "return" && <ReturnBookForm open lending={selected} saving={saving} onClose={() => setForm(null)} onSubmit={returnBook} />}
+    {!booksOnly && <LibraryDetailDrawer detail={detail} canManage={hasFullAccess} onClose={() => setDetail(null)} onEdit={(item) => openForm(detail.type, item)} />}
 
     <Dialog open={categoryOpen} onClose={() => !saving && setCategoryOpen(false)} fullWidth maxWidth="xs"><DialogTitle fontWeight={800}>Add book category</DialogTitle><DialogContent sx={{ pt: "12px !important", display: "flex", flexDirection: "column", gap: 2 }}><TextField label="Category name" required value={category.name} onChange={(e) => setCategory({ ...category, name: e.target.value })} /><TextField label="Description" multiline minRows={3} value={category.description} onChange={(e) => setCategory({ ...category, description: e.target.value })} /></DialogContent><DialogActions><Button onClick={() => setCategoryOpen(false)}>Cancel</Button><Button variant="contained" disabled={saving || !category.name.trim()} onClick={saveCategory}>Create category</Button></DialogActions></Dialog>
   </Box>;

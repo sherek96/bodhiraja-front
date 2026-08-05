@@ -36,7 +36,7 @@ const TYPE_CONFIG = {
   LAY: { label: 'Lay Student', bg: 'rgba(113, 128, 150, 0.12)', text: '#4a5568' }
 };
 
-function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canManage = true }) {
+function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canManage = true, showGuardian = true, showLibrary = true }) {
   const [overview, setOverview] = useState({ enrollment: null, subjects: [], attendance: [], marks: [], loans: [] });
   const [overviewLoading, setOverviewLoading] = useState(false);
   const [overviewError, setOverviewError] = useState('');
@@ -51,11 +51,11 @@ function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canMa
       try {
         const [enrollments, attendance, marks, members, lendings] = await Promise.all([
           safe(EnrollmentService.getAll()), safe(AttendanceService.getByStudent(student.id)),
-          safe(ExamMarkService.getByStudent(student.id)), safe(LibraryService.getMembers()),
-          safe(LibraryService.getLendings()),
+          safe(ExamMarkService.getByStudent(student.id)), showLibrary ? safe(LibraryService.getMembers()) : Promise.resolve([]),
+          showLibrary ? safe(LibraryService.getLendings()) : Promise.resolve([]),
         ]);
         const studentEnrollments = (enrollments || []).filter((item) => item.student?.id === student.id);
-        const enrollment = studentEnrollments.find((item) => item.isActive) || studentEnrollments[0] || null;
+        const enrollment = studentEnrollments.find((item) => item.status === 'ACTIVE') || studentEnrollments[0] || null;
         const subjects = enrollment?.classroom?.id
           ? await safe(ClassroomSubjectService.getByClassroom(enrollment.classroom.id))
           : [];
@@ -70,7 +70,7 @@ function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canMa
     };
     loadOverview();
     return () => { active = false; };
-  }, [open, student?.id]);
+  }, [open, student?.id, showLibrary]);
 
   // If no student object has been selected yet, mount an empty hidden container
   if (!student) return null;
@@ -155,18 +155,18 @@ function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canMa
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
             <SchoolOutlinedIcon color="primary" sx={{ fontSize: 20 }} />
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-              Academic & Identity Profile
+              Student Details
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pl: 4 }}>
             <Box>
               <Typography variant="caption" color="text.secondary" display="block">Date of Birth</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>{student.dob || 'Not Logged'}</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>{student.dob || 'Not provided'}</Typography>
             </Box>
             
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">Institutional Admission Date</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>{student.joinDate || 'Not Logged'}</Typography>
+              <Typography variant="caption" color="text.secondary" display="block">Admission Date</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>{student.joinDate || 'Not provided'}</Typography>
             </Box>
 
             {/* Conditional Layer: Only render Ordination details if the profile track is a Monk */}
@@ -179,7 +179,7 @@ function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canMa
                   {student.ordinationName || 'Not Provided'}
                 </Typography>
                 <Typography variant="caption" color="secondary.main" display="block" sx={{ fontWeight: 700 }}>
-                  Official Date of Ordination
+                  Ordination Date
                 </Typography>
                 <Typography variant="body2" sx={{ fontWeight: 600, color: 'secondary.main' }}>
                   {student.dateOfOrdination || 'Not Provided'}
@@ -193,33 +193,33 @@ function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canMa
           </Box>
         </Box>
 
-        <Divider />
+        {showGuardian && <Divider />}
 
         {/* Section 2: Relational Guardian Parameters */}
-        <Box>
+        {showGuardian && <Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
             <SupervisorAccountOutlinedIcon color="primary" sx={{ fontSize: 20 }} />
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-              Primary Guardian Parameters
+              Guardian Details
             </Typography>
           </Box>
           
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pl: 4 }}>
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">Guardian Full Name</Typography>
+              <Typography variant="caption" color="text.secondary" display="block">Guardian Name</Typography>
               <Typography variant="body2" sx={{ fontWeight: 600, textTransform: 'capitalize' }}>
                 {student.guardian?.fullName ? (
                   `${student.guardian.title ? student.guardian.title + '. ' : ''}${student.guardian.fullName}`
                 ) : (
-                  'No assigned primary guardian'
+                  'Not assigned'
                 )}
               </Typography>
             </Box>
 
             <Box>
-              <Typography variant="caption" color="text.secondary" display="block">Primary Contact Mobile</Typography>
+              <Typography variant="caption" color="text.secondary" display="block">Mobile</Typography>
               <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: 'monospace' }}>
-                {student.guardian?.phonePrimary || 'Unavailable'}
+                {student.guardian?.phonePrimary || 'Not provided'}
               </Typography>
             </Box>
 
@@ -227,15 +227,15 @@ function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canMa
               <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
                 <LocationOnOutlinedIcon sx={{ fontSize: 16, color: 'text.secondary', mt: 0.3 }} />
                 <Box>
-                  <Typography variant="caption" color="text.secondary" display="block">Residential Footprint Address</Typography>
+                  <Typography variant="caption" color="text.secondary" display="block">Address</Typography>
                   <Typography variant="body2" sx={{ fontWeight: 500, lineHeight: 1.4 }}>
-                    {student.guardian?.address || 'No residential footprint on record'}
+                    {student.guardian?.address || 'Not provided'}
                   </Typography>
                 </Box>
               </Box>
             </Box>
           </Box>
-        </Box>
+        </Box>}
 
         <Divider />
 
@@ -249,11 +249,11 @@ function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canMa
             <Box><Typography variant="caption" color="text.secondary">Current Class / Academic Year</Typography><Typography variant="body2" fontWeight={700}>{overview.enrollment?.classroom?.name || 'Not currently enrolled'}{overview.enrollment?.classroom?.academicYear?.name ? ` · ${overview.enrollment.classroom.academicYear.name}` : ''}</Typography></Box>
             <Box><Typography variant="caption" color="text.secondary">Subject Enrolments</Typography><Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>{overview.subjects.length ? overview.subjects.map((item) => <Chip key={item.id} size="small" label={item.subject?.name || 'Unnamed subject'} />) : <Typography variant="body2">No subjects assigned</Typography>}</Box></Box>
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-              <Box><Typography variant="caption" color="text.secondary">Attendance Summary</Typography><Typography variant="body2" fontWeight={700}>{overview.attendance.length ? `${overview.attendance.filter((item) => item.isPresent).length}/${overview.attendance.length} present (${Math.round(overview.attendance.filter((item) => item.isPresent).length * 100 / overview.attendance.length)}%)` : 'No attendance recorded'}</Typography></Box>
+              <Box><Typography variant="caption" color="text.secondary">Attendance Summary</Typography><Typography variant="body2" fontWeight={700}>{overview.attendance.length ? `${overview.attendance.filter((item) => item.status === 'PRESENT').length}/${overview.attendance.length} present (${Math.round(overview.attendance.filter((item) => item.status === 'PRESENT').length * 100 / overview.attendance.length)}%)` : 'No attendance recorded'}</Typography></Box>
               <Box><Typography variant="caption" color="text.secondary">Outstanding Fees</Typography><Typography variant="body2" fontWeight={700}>Not tracked by finance module</Typography></Box>
             </Box>
             <Box><Typography variant="caption" color="text.secondary">Recent Examination Results</Typography>{overview.marks.length ? overview.marks.slice(0, 5).map((mark) => <Box key={mark.id} sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}><Typography variant="body2">{mark.subject?.name || 'Subject'} · Term {mark.termNumber}</Typography><Typography variant="body2" fontWeight={800}>{mark.marksObtained}%</Typography></Box>) : <Typography variant="body2">No examination results recorded</Typography>}</Box>
-            <Box><Typography variant="caption" color="text.secondary">Library Loans</Typography>{overview.loans.length ? overview.loans.slice(0, 5).map((loan) => <Box key={loan.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, mt: 0.5 }}><Typography variant="body2" noWrap>{loan.book?.title || 'Book'}</Typography><Chip size="small" color={loan.status === 'OVERDUE' ? 'error' : 'default'} label={loan.status} /></Box>) : <Typography variant="body2">No library loans recorded</Typography>}</Box>
+            {showLibrary && <Box><Typography variant="caption" color="text.secondary">Library Loans</Typography>{overview.loans.length ? overview.loans.slice(0, 5).map((loan) => <Box key={loan.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, mt: 0.5 }}><Typography variant="body2" noWrap>{loan.book?.title || 'Book'}</Typography><Chip size="small" color={loan.status === 'OVERDUE' ? 'error' : 'default'} label={loan.status} /></Box>) : <Typography variant="body2">No library loans recorded</Typography>}</Box>}
           </Box>}
         </Box>
 
@@ -273,12 +273,11 @@ function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canMa
         }}
       >
         {/* Soft Delete Deactivate Button */}
-        <Button
+        {canManage && student.status !== 'DROPPED_OUT' && <Button
           variant="outlined"
           color="error"
           fullWidth
           startIcon={<BlockIcon />}
-          disabled={student.status === 'DROPPED_OUT' || !canManage}
           onClick={() => onDeleteClick(student)}
           sx={{
             borderRadius: '10px',
@@ -290,15 +289,14 @@ function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canMa
           }}
         >
           {student.status === 'DROPPED_OUT' ? 'Dropped Out' : 'Deactivate'}
-        </Button>
+        </Button>}
 
         {/* Edit Form Invocation Button */}
-        <Button
+        {canManage && <Button
           variant="contained"
           color="primary"
           fullWidth
           startIcon={<EditOutlinedIcon />}
-          disabled={!canManage}
           onClick={() => onEditClick(student)}
           sx={{
             bgcolor: 'primary.main',
@@ -312,7 +310,7 @@ function StudentView({ open, onClose, student, onEditClick, onDeleteClick, canMa
           }}
         >
           Edit Profile
-        </Button>
+        </Button>}
       </Box>
     </Drawer>
   );

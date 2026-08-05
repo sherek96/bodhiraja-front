@@ -15,7 +15,6 @@ import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
 import Avatar from "@mui/material/Avatar";
 import FormHelperText from "@mui/material/FormHelperText";
-import Chip from "@mui/material/Chip";
 
 // Premium Modern Icons
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
@@ -106,7 +105,7 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
     if (name === "nic") {
       const nicData = parseSriLankanNic(value);
       const inferredDob = nicData ? [nicData.birthdate.getFullYear(), String(nicData.birthdate.getMonth() + 1).padStart(2, "0"), String(nicData.birthdate.getDate()).padStart(2, "0")].join("-") : "";
-      setFormData((prev) => ({ ...prev, nic: value, dob: inferredDob || prev.dob, gender: nicData?.gender || prev.gender }));
+      setFormData((prev) => ({ ...prev, nic: value, dob: prev.dob || inferredDob, gender: nicData?.gender || prev.gender }));
     } else {
       setFormData((prev) => ({ ...prev, [name]: value }));
     }
@@ -171,7 +170,6 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
     visibleStatuses.push(guardian.status);
   }
   const nicMetadata = parseSriLankanNic(formData.nic);
-  const nicFormat = /^\d{12}$/.test(formData.nic?.trim() || "") ? "New 12-digit NIC" : /^\d{9}[vVxX]$/.test(formData.nic?.trim() || "") ? "Legacy NIC" : "";
 
   return (
     <Dialog
@@ -184,12 +182,7 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
       }}
     >
       <DialogTitle sx={{ fontWeight: 800, color: "primary.main", pb: 1 }}>
-        {isEditMode ? `Modify Guardian Profile: ${guardian?.fullName}` : "Register New Security Guardian"}
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontWeight: 400 }}>
-          {isEditMode 
-            ? "Update relational addresses, active lines, and dependency status flags." 
-            : "Establish a parent or guardian record inside the institutional pool."}
-        </Typography>
+        {isEditMode ? `Edit Guardian: ${guardian?.fullName}` : "Register Guardian"}
       </DialogTitle>
 
       <Box component="form" onSubmit={handleSubmit} onBlur={handleBlur} noValidate>
@@ -197,7 +190,7 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
           {loadingOptions ? (
             <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", py: 6, gap: 2 }}>
               <CircularProgress color="secondary" size={32} />
-              <Typography variant="body2" color="text.secondary">Assembling enum specifications...</Typography>
+              <Typography variant="body2" color="text.secondary">Loading form...</Typography>
             </Box>
           ) : (
             <>
@@ -239,7 +232,7 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
               <Grid size={{ xs: 12, sm: 9 }}>
                 <TextField
                   name="fullName"
-                  label="Full Legal Name"
+                  label="Full Name"
                   fullWidth
                   required
                   value={formData.fullName}
@@ -249,11 +242,10 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
                 />
               </Grid>
 
-              {/* National Identity Verification */}
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   name="nic"
-                  label="National ID Card Number (NIC)"
+                  label="NIC Number"
                   fullWidth
                   required
                   value={formData.nic}
@@ -262,13 +254,12 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
                   error={Boolean(errors.nic)}
                   helperText={errors.nic}
                 />
-                {nicMetadata && <Chip size="small" color="success" label={`NIC verified · ${nicFormat}`} sx={{ mt: 1 }} />}
               </Grid>
 
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField name="dob" label="Date of Birth" type="date" fullWidth required value={formData.dob} onChange={handleChange}
-                  error={Boolean(errors.dob)} helperText={errors.dob || "Automatically inferred from a valid NIC."}
-                  slotProps={{ inputLabel: { shrink: true }, htmlInput: { readOnly: Boolean(nicMetadata) } }} />
+                  error={Boolean(errors.dob)} helperText={errors.dob || "Suggested from NIC when empty. You can edit it."}
+                  slotProps={{ inputLabel: { shrink: true } }} />
               </Grid>
 
               <Grid size={{ xs: 12, sm: 6 }}>
@@ -285,7 +276,7 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   name="phonePrimary"
-                  label="Primary Phone Mobile"
+                  label="Mobile"
                   fullWidth
                   required
                   value={formData.phonePrimary}
@@ -295,15 +286,15 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
                 />
               </Grid>
 
-              <Grid size={{ xs: 12, sm: 6 }}><TextField name="whatsappNumber" label="WhatsApp Number (Optional)" fullWidth value={formData.whatsappNumber} onChange={handleChange} error={Boolean(errors.whatsappNumber)} helperText={errors.whatsappNumber} /></Grid>
-              <Grid size={{ xs: 12, sm: 6 }}><TextField name="email" label="Email Address (Optional)" type="email" fullWidth value={formData.email} onChange={handleChange} error={Boolean(errors.email)} helperText={errors.email} /></Grid>
+              <Grid size={{ xs: 12, sm: 6 }}><TextField name="whatsappNumber" label="WhatsApp (Optional)" fullWidth value={formData.whatsappNumber} onChange={handleChange} error={Boolean(errors.whatsappNumber)} helperText={errors.whatsappNumber} /></Grid>
+              <Grid size={{ xs: 12, sm: 6 }}><TextField name="email" label="Email (Optional)" type="email" fullWidth value={formData.email} onChange={handleChange} error={Boolean(errors.email)} helperText={errors.email} /></Grid>
 
               {/* Operational Status Override (Edit Mode Exclusive) */}
               {isEditMode && (
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <FormControl fullWidth required>
-                    <InputLabel>Profile Operational Status</InputLabel>
-                    <Select name="status" value={formData.status} label="Profile Operational Status" onChange={handleChange}>
+                    <InputLabel>Status</InputLabel>
+                    <Select name="status" value={formData.status} label="Status" onChange={handleChange}>
                       {visibleStatuses.map((s) => (
                         <MenuItem key={s} value={s}>{s}</MenuItem>
                       ))}
@@ -316,7 +307,7 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
               <Grid size={{ xs: 12 }}>
                 <TextField
                   name="address"
-                  label="Permanent Residential Address"
+                  label="Address"
                   fullWidth
                   multiline
                   rows={2}

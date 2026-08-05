@@ -24,6 +24,7 @@ import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import SearchIcon from "@mui/icons-material/Search";
 import { getStudentDisplayName } from "../../utils/studentNames";
+import { todayIso } from "../../utils/formatters";
 
 import {
   AttendanceService,
@@ -31,7 +32,6 @@ import {
   EnrollmentService,
 } from "../../services/api";
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
 function AttendanceManagement() {
   const { confirmSave, showSaveSuccess } = useSaveFeedback();
   const [classrooms, setClassrooms] = useState([]);
@@ -51,8 +51,9 @@ function AttendanceManagement() {
       setLoadingClassrooms(true);
       setError("");
       try {
-        const data = await ClassroomService.getAll();
-        setClassrooms((data || []).filter((classroom) => classroom.status === "ACTIVE"));
+        const data = await ClassroomService.getClassTeacherAssignments();
+        setClassrooms((data || []).filter((classroom) => classroom.status === "ACTIVE"
+          && classroom.academicYear?.status === "CURRENT"));
       } catch (err) {
         console.error("Attendance classroom hydration failed:", err);
         setError(err.message || err || "Unable to load classroom options.");
@@ -88,18 +89,18 @@ function AttendanceManagement() {
 
       const nextAttendanceMap = {};
       (classroomEnrollments || []).forEach((enrollment) => {
-        if (enrollment.status !== "ACTIVE" || enrollment.isActive === false) return;
+        if (enrollment.status !== "ACTIVE") return;
         const savedRecord = savedByEnrollmentId[enrollment.id];
         nextAttendanceMap[enrollment.id] = {
           id: savedRecord?.id,
-          status: savedRecord?.status === "ABSENT" || savedRecord?.isPresent === false
+          status: savedRecord?.status === "ABSENT"
             ? "ABSENT"
             : "PRESENT",
         };
       });
 
       setEnrollments((classroomEnrollments || []).filter(
-        (enrollment) => enrollment.status === "ACTIVE" && enrollment.isActive !== false
+        (enrollment) => enrollment.status === "ACTIVE"
       ));
       setAttendanceMap(nextAttendanceMap);
     } catch (err) {
@@ -187,7 +188,7 @@ function AttendanceManagement() {
         if (record.enrollment?.id) {
           nextMap[record.enrollment.id] = {
             id: record.id,
-            status: record.status === "ABSENT" || record.isPresent === false
+            status: record.status === "ABSENT"
               ? "ABSENT"
               : "PRESENT",
           };

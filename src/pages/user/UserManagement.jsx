@@ -47,7 +47,7 @@ function UserManagement() {
     } catch (err) {
       console.error("Backend security pipeline connection failure:", err);
       setError(
-        err || "Failed to establish a secure connection to the Spring Boot identity provider."
+        err || "Unable to load user accounts."
       );
     } finally {
       setLoading(false);
@@ -199,7 +199,7 @@ function UserManagement() {
                   letterSpacing: "0.5px",
                 }}
               >
-                Total Stored Credentials
+                Total Users
               </Typography>
               <Typography
                 variant="h3"
@@ -298,7 +298,7 @@ function UserManagement() {
         }}
       >
         <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
-          Identity & Access Management Registry
+          User Accounts
         </Typography>
 
         {loading && (
@@ -318,7 +318,7 @@ function UserManagement() {
               color="text.secondary"
               sx={{ fontWeight: 500 }}
             >
-              Streaming identity data partitions from secure gateway...
+              Loading users...
             </Typography>
           </Box>
         )}
@@ -330,7 +330,7 @@ function UserManagement() {
               variant="filled"
               sx={{ borderRadius: "10px" }}
             >
-              {error} — Verify authorization tokens, CORS configurations, or Spring Boot service status.
+              {error}
             </Alert>
           </Box>
         )}

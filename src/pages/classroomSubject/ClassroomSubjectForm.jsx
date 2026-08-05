@@ -22,6 +22,7 @@ import {
 } from "../../services/api";
 import FormValidationSummary from "../../components/FormValidationSummary";
 import { useSaveFeedback } from "../../context/SaveFeedbackContext";
+import { formatPersonName } from "../../utils/formatters";
 
 function ClassroomSubjectForm({ open, onClose, selectedAllocation, allocations = [], onSaveSuccess }) {
   const { confirmSave, showSaveSuccess } = useSaveFeedback();
@@ -105,9 +106,8 @@ function ClassroomSubjectForm({ open, onClose, selectedAllocation, allocations =
 
   const getTeacherLabel = (teacher) => {
     if (!teacher) return "";
-    const title = teacher.title ? `${teacher.title}. ` : "";
     const code = teacher.empNo ? ` (${teacher.empNo})` : "";
-    return `${title}${teacher.fullName || "Unnamed Teacher"}${code}`;
+    return `${formatPersonName(teacher, "Unnamed Teacher")}${code}`;
   };
 
   const validate = () => ({
