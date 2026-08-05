@@ -35,10 +35,12 @@ function PromotionManagement() {
   const [decisionReason, setDecisionReason] = useState("");
   const [remarks, setRemarks] = useState("");
   const [enrollments, setEnrollments] = useState([]);
+  const [decisions, setDecisions] = useState([]);
   const [selectedStudentIds, setSelectedStudentIds] = useState([]);
   const [loadingClassrooms, setLoadingClassrooms] = useState(true);
   const [loadingRoster, setLoadingRoster] = useState(false);
   const [promoting, setPromoting] = useState(false);
+  const [undoingId, setUndoingId] = useState(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -58,6 +60,7 @@ function PromotionManagement() {
   useEffect(() => {
     const loadRoster = async () => {
       setEnrollments([]);
+      setDecisions([]);
       setSelectedStudentIds([]);
       setSuccess("");
       if (!sourceClassroom) return;
@@ -65,9 +68,13 @@ function PromotionManagement() {
       setLoadingRoster(true);
       setError("");
       try {
-        const data = await EnrollmentService.getByClassroom(sourceClassroom.id);
-        setEnrollments((data || []).filter((enrollment) =>
+        const [roster, history] = await Promise.all([
+          EnrollmentService.getByClassroom(sourceClassroom.id),
+          PromotionService.getClassroomHistory(sourceClassroom.id),
+        ]);
+        setEnrollments((roster || []).filter((enrollment) =>
           enrollment.status === "ACTIVE"));
+        setDecisions(history || []);
       } catch (err) {
         setError(err.message || err || "Unable to load the source classroom roster.");
       } finally {
@@ -152,10 +159,36 @@ function PromotionManagement() {
       const data = await EnrollmentService.getByClassroom(sourceClassroom.id);
       setEnrollments((data || []).filter((enrollment) =>
         enrollment.status === "ACTIVE"));
+      setDecisions((await PromotionService.getClassroomHistory(sourceClassroom.id)) || []);
     } catch (err) {
       setError(err.message || err || "Unable to complete roster promotion.");
     } finally {
       setPromoting(false);
+    }
+  };
+
+  const handleUndo = async (decision) => {
+    const confirmed = await confirmSave({
+      title: "Undo promotion",
+      message: `Return ${getStudentDisplayName(decision.student)} to ${decision.sourceClassroom?.name} and remove the ${decision.destinationClassroom?.name} enrollment?`,
+    });
+    if (!confirmed) return;
+
+    setUndoingId(decision.id);
+    setError("");
+    try {
+      await PromotionService.undo(decision.id);
+      const [roster, history] = await Promise.all([
+        EnrollmentService.getByClassroom(sourceClassroom.id),
+        PromotionService.getClassroomHistory(sourceClassroom.id),
+      ]);
+      setEnrollments((roster || []).filter((enrollment) => enrollment.status === "ACTIVE"));
+      setDecisions(history || []);
+      showSaveSuccess("Promotion undone successfully.");
+    } catch (err) {
+      setError(err.message || err || "Unable to undo the promotion.");
+    } finally {
+      setUndoingId(null);
     }
   };
 
@@ -202,6 +235,16 @@ function PromotionManagement() {
           </TableBody></Table></TableContainer>
         )}
       </Card>
+
+      {sourceClassroom && decisions.length > 0 && <Card elevation={0} sx={{ p: 3, border: "1px solid #edf2f7", borderRadius: "16px", bgcolor: "white" }}>
+        <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Recorded Decisions</Typography>
+        <TableContainer sx={{ border: "1px solid #edf2f7", borderRadius: "12px" }}><Table><TableHead sx={{ bgcolor: "#f8fafc" }}><TableRow><TableCell>Student</TableCell><TableCell>Outcome</TableCell><TableCell>Destination</TableCell><TableCell>Date</TableCell><TableCell align="right">Action</TableCell></TableRow></TableHead><TableBody>
+          {decisions.map((decision) => {
+            const reversible = ["PROMOTED", "REPEATING"].includes(decision.outcome) && decision.nextAcademicYear?.status === "PLANNED";
+            return <TableRow key={decision.id}><TableCell>{getStudentDisplayName(decision.student)}</TableCell><TableCell><Chip size="small" label={decision.outcome?.replaceAll("_", " ")} /></TableCell><TableCell>{decision.destinationClassroom?.name || "—"}</TableCell><TableCell>{decision.decisionDate}</TableCell><TableCell align="right">{reversible && <Button color="error" size="small" onClick={() => handleUndo(decision)} disabled={undoingId === decision.id}>{undoingId === decision.id ? "Undoing..." : "Undo"}</Button>}</TableCell></TableRow>;
+          })}
+        </TableBody></Table></TableContainer>
+      </Card>}
     </Box>
   );
 }

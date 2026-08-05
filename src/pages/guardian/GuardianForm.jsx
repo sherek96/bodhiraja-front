@@ -15,7 +15,6 @@ import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
 import Avatar from "@mui/material/Avatar";
 import FormHelperText from "@mui/material/FormHelperText";
-import Chip from "@mui/material/Chip";
 
 // Premium Modern Icons
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
@@ -171,7 +170,6 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
     visibleStatuses.push(guardian.status);
   }
   const nicMetadata = parseSriLankanNic(formData.nic);
-  const nicFormat = /^\d{12}$/.test(formData.nic?.trim() || "") ? "New 12-digit NIC" : /^\d{9}[vVxX]$/.test(formData.nic?.trim() || "") ? "Legacy NIC" : "";
 
   return (
     <Dialog
@@ -244,7 +242,6 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
                 />
               </Grid>
 
-              {/* National Identity Verification */}
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   name="nic"
@@ -257,7 +254,6 @@ function GuardianForm({ open, onClose, guardian, onSaveSuccess }) {
                   error={Boolean(errors.nic)}
                   helperText={errors.nic}
                 />
-                {nicMetadata && <Chip size="small" color="success" label={`NIC verified · ${nicFormat}`} sx={{ mt: 1 }} />}
               </Grid>
 
               <Grid size={{ xs: 12, sm: 6 }}>

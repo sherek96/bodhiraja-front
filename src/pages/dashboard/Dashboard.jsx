@@ -7,15 +7,9 @@ import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import ArrowOutwardRoundedIcon from "@mui/icons-material/ArrowOutwardRounded";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
-import ErrorOutlineRoundedIcon from "@mui/icons-material/ErrorOutlineRounded";
-import TaskAltRoundedIcon from "@mui/icons-material/TaskAltRounded";
-import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
-import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
-import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
-import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
-import { AcademicYearService, AttendanceService, EmployeeService, EnrollmentService, EventService, FinanceService, LibraryService, PromotionService, StudentService } from "../../services/api";
+import { AcademicYearService, AttendanceService, ClassroomService, EnrollmentService, EventService, FinanceService, LibraryService, PromotionService, StudentService } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
-import { canAccess, canManage } from "../../security/accessControl";
+import { canAccess, canManage, hasRole } from "../../security/accessControl";
 
 const money = (value) => `LKR ${Number(value || 0).toLocaleString()}`;
 const toDate = (value) => value ? new Date(value) : null;
@@ -42,7 +36,7 @@ const currentWeek = () => {
 
 function Dashboard({ onNavigate }) {
   const { user } = useAuth();
-  const [data, setData] = useState({ students: [], employees: [], events: [], incomes: [], expenses: [], pools: [], attendance: null, lendings: [], enrollments: [], pendingPromotions: 0, academicYears: [], academicYearsLoaded: false });
+  const [data, setData] = useState({ students: [], events: [], incomes: [], expenses: [], pools: [], attendance: null, lendings: [], enrollments: [], pendingPromotions: 0, academicYears: [], books: [], classTeacherAssignments: [], subjectTeacherAssignments: [], academicYearsLoaded: false });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -50,7 +44,6 @@ function Dashboard({ onNavigate }) {
     const load = async () => {
       const requests = [
         canAccess(user?.roles, "Students") ? StudentService.getAll() : Promise.resolve([]),
-        canAccess(user?.roles, "Employees") ? EmployeeService.getAll() : Promise.resolve([]),
         canAccess(user?.roles, "Events") ? EventService.getAll() : Promise.resolve([]),
         canAccess(user?.roles, "Finance") ? FinanceService.getIncomes() : Promise.resolve([]),
         canAccess(user?.roles, "Finance") ? FinanceService.getExpenses() : Promise.resolve([]),
@@ -62,13 +55,20 @@ function Dashboard({ onNavigate }) {
         canAccess(user?.roles, "Enrollments") ? EnrollmentService.getAll() : Promise.resolve([]),
         canAccess(user?.roles, "Promotions") ? PromotionService.getPendingCount() : Promise.resolve(0),
         canAccess(user?.roles, "Academic Years") ? AcademicYearService.getAll() : Promise.resolve([]),
+        canAccess(user?.roles, "Library") ? LibraryService.getBooks() : Promise.resolve([]),
+        hasRole(user?.roles, "TEACHER") && !["ADMIN", "PRINCIPAL", "VICEPRINCIPAL", "LIBRARIAN"].some((role) => hasRole(user?.roles, role))
+          ? ClassroomService.getClassTeacherAssignments()
+          : Promise.resolve([]),
+        hasRole(user?.roles, "TEACHER") && !["ADMIN", "PRINCIPAL", "VICEPRINCIPAL", "LIBRARIAN"].some((role) => hasRole(user?.roles, role))
+          ? ClassroomService.getSubjectTeacherAssignments()
+          : Promise.resolve([]),
       ];
       const results = await Promise.allSettled(requests);
       if (!active) return;
       const value = (index) => results[index].status === "fulfilled" && Array.isArray(results[index].value) ? results[index].value : [];
-      const attendance = results[6].status === "fulfilled" ? results[6].value : null;
-      const pendingPromotions = results[9].status === "fulfilled" ? Number(results[9].value || 0) : 0;
-      setData({ students: value(0), employees: value(1), events: value(2), incomes: value(3), expenses: value(4), pools: value(5), attendance, lendings: value(7), enrollments: value(8), pendingPromotions, academicYears: value(10), academicYearsLoaded: results[10].status === "fulfilled" && canAccess(user?.roles, "Academic Years") });
+      const attendance = results[5].status === "fulfilled" ? results[5].value : null;
+      const pendingPromotions = results[8].status === "fulfilled" ? Number(results[8].value || 0) : 0;
+      setData({ students: value(0), events: value(1), incomes: value(2), expenses: value(3), pools: value(4), attendance, lendings: value(6), enrollments: value(7), pendingPromotions, academicYears: value(9), books: value(10), classTeacherAssignments: value(11), subjectTeacherAssignments: value(12), academicYearsLoaded: results[9].status === "fulfilled" && canAccess(user?.roles, "Academic Years") });
       setLoading(false);
     };
     load();
@@ -76,12 +76,10 @@ function Dashboard({ onNavigate }) {
   }, [user?.roles]);
 
   const metrics = useMemo(() => {
-    const activeStudents = data.students.filter((student) => student.status === "ACTIVE").length;
-    const teachers = data.employees.filter((employee) => /teacher/i.test(employee.designation?.name || "")).length;
     const income = data.incomes.reduce((total, item) => total + Number(item.amount || 0), 0);
     const expenses = data.expenses.reduce((total, item) => total + Number(item.amount || 0), 0);
     const balance = data.pools.reduce((total, pool) => total + Number(pool.currentBalance || 0), 0);
-    return { activeStudents, teachers, staff: data.employees.length, income, expenses, balance };
+    return { income, expenses, balance };
   }, [data]);
 
   const upcomingEvents = useMemo(() => [...data.events]
@@ -111,31 +109,74 @@ function Dashboard({ onNavigate }) {
     return items;
   }, [data, user?.roles]);
 
+  const summaryItems = useMemo(() => {
+    const nextEvent = upcomingEvents[0];
+    const nextEventItem = {
+      label: "Next event",
+      value: nextEvent ? shortDate(nextEvent.startDate) : "None scheduled",
+      detail: nextEvent?.name || "No upcoming events",
+      module: "Events",
+    };
+    const availableCopies = data.books.reduce((total, book) => total + Number(book.availableCopies || 0), 0);
+
+    if (hasRole(user?.roles, "STUDENT")) {
+      return [
+        { label: "Student", value: user?.student?.ordinationName || user?.student?.fullName || user?.username, detail: user?.student?.status || "Active profile" },
+        { label: "Admission number", value: user?.student?.admissionNo || "—", detail: "Student profile" },
+        { label: "Available books", value: availableCopies, detail: "Copies ready to borrow", module: "Library" },
+        nextEventItem,
+      ];
+    }
+
+    if (hasRole(user?.roles, "LIBRARIAN")) {
+      const overdue = data.lendings.filter((loan) => loan.status === "OVERDUE").length;
+      return [
+        { label: "Available books", value: availableCopies, detail: "Copies ready to issue", module: "Library" },
+        { label: "Overdue loans", value: overdue, detail: overdue ? "Needs follow-up" : "All loans on time", module: "Library", warning: overdue > 0 },
+        { label: "Active loans", value: data.lendings.filter((loan) => loan.status === "ISSUED").length, detail: "Currently issued", module: "Library" },
+        nextEventItem,
+      ];
+    }
+
+    const isManagement = ["ADMIN", "PRINCIPAL", "VICEPRINCIPAL"].some((role) => hasRole(user?.roles, role));
+    if (hasRole(user?.roles, "TEACHER") && !isManagement) {
+      const currentClasses = data.classTeacherAssignments.filter((item) => item.status === "ACTIVE" && item.academicYear?.status === "CURRENT");
+      const teachingClasses = data.subjectTeacherAssignments.filter((item) => item.status === "ACTIVE" && item.academicYear?.status === "CURRENT");
+      return [
+        { label: "My classroom", value: currentClasses[0]?.name || "Not assigned", detail: currentClasses[0]?.academicYear?.name || "Current year", module: "Classrooms" },
+        { label: "Teaching classrooms", value: teachingClasses.length, detail: "Current subject assignments", module: "Exam Marks" },
+        { label: "Attendance today", value: data.attendance ? `${data.attendance.submittedClassrooms} of ${data.attendance.expectedClassrooms}` : "Unavailable", detail: "Classrooms submitted", module: "Attendance", warning: (data.attendance?.missingClassrooms?.length || 0) > 0 },
+        nextEventItem,
+      ];
+    }
+
+    const currentYear = data.academicYears.find((year) => year.status === "CURRENT");
+    return [
+      { label: "Academic year", value: currentYear?.name || "Not established", detail: currentYear ? "Current" : "Action required", module: "Academic Years", warning: !currentYear },
+      { label: "Attendance today", value: data.attendance ? `${data.attendance.submittedClassrooms} of ${data.attendance.expectedClassrooms}` : "Unavailable", detail: "Classrooms submitted", module: "Attendance", warning: (data.attendance?.missingClassrooms?.length || 0) > 0 },
+      { label: "Action required", value: actionItems.length, detail: actionItems.length ? "Items need attention" : "All monitored areas clear", warning: actionItems.length > 0 },
+      nextEventItem,
+    ].filter((item) => !item.module || canAccess(user?.roles, item.module));
+  }, [actionItems, data, upcomingEvents, user]);
+
   return (
     <Box sx={{ maxWidth: 1500, mx: "auto" }}>
      
 
       {loading ? <Box sx={{ height: 360, display: "grid", placeItems: "center" }}><CircularProgress /></Box> : (
         <Grid container spacing={2.5}>
+          <Grid size={12}><CompactSummary items={summaryItems} onNavigate={onNavigate} /></Grid>
           <Grid size={{ xs: 12, lg: 9 }}>
             <Grid container spacing={2.5}>
-              <MetricCard label="Students" value={metrics.activeStudents} icon={<SchoolOutlinedIcon />} tone="gold" />
-              <MetricCard label="Teachers" value={metrics.teachers} icon={<GroupsOutlinedIcon />} tone="gold" />
-              <MetricCard label="Staff" value={metrics.staff} icon={<GroupsOutlinedIcon />} tone="gold" />
-              <MetricCard label="Upcoming events" value={data.events.length} icon={<EventOutlinedIcon />} tone="blue" />
-
               <Grid size={{ xs: 12, md: 4 }}><StudentSplit students={data.students} /></Grid>
               <Grid size={{ xs: 12, md: 8 }}><FinanceTrend income={metrics.income} expenses={metrics.expenses} balance={metrics.balance} /></Grid>
               <Grid size={{ xs: 12, md: 5 }}><AttendancePreview summary={data.attendance} onOpen={canAccess(user?.roles, "Attendance") ? () => onNavigate?.("Attendance") : null} /></Grid>
-              <Grid size={{ xs: 12, md: 7 }}><ActionRequiredPanel items={actionItems} onNavigate={onNavigate} /></Grid>
+              <Grid size={{ xs: 12, md: 7 }}><UpcomingEvents events={upcomingEvents} /></Grid>
             </Grid>
           </Grid>
 
           <Grid size={{ xs: 12, lg: 3 }}>
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5, height: "100%" }}>
-              <CalendarCard />
-              <UpcomingEvents events={upcomingEvents} />
-            </Box>
+            <CalendarCard />
           </Grid>
         </Grid>
       )}
@@ -143,12 +184,14 @@ function Dashboard({ onNavigate }) {
   );
 }
 
-function MetricCard({ label, value, icon, tone }) {
-  const blue = tone === "blue";
-  return <Grid size={{ xs: 12, sm: 6, xl: 3 }}><Card sx={{ p: 2.5, bgcolor: blue ? "primary.main" : "secondary.main", color: blue ? "#fff" : "text.primary", minHeight: 124, border: "none", boxShadow: "none" }}>
-    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}><Typography variant="h4">{value}</Typography><Box sx={{ border: `1px solid ${blue ? "rgba(255,255,255,.6)" : "rgba(30,41,59,.5)"}`, borderRadius: "50%", width: 31, height: 31, display: "grid", placeItems: "center" }}><ArrowOutwardRoundedIcon fontSize="small" /></Box></Box>
-    <Box sx={{ display: "flex", alignItems: "center", gap: .75, mt: 1.4, opacity: .92 }}>{icon}<Typography variant="body2" sx={{ fontWeight: 750 }}>{label}</Typography></Box>
-  </Card></Grid>;
+function CompactSummary({ items, onNavigate }) {
+  return <Card sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: `repeat(${Math.max(items.length, 1)}, 1fr)` }, overflow: "hidden" }}>
+    {items.map((item, index) => <Box component={item.module ? "button" : "div"} type={item.module ? "button" : undefined} key={item.label} onClick={item.module ? () => onNavigate?.(item.module) : undefined} sx={{ minWidth: 0, minHeight: 78, px: { xs: 1.5, sm: 2.25 }, py: 1.5, border: 0, borderRight: { md: index < items.length - 1 ? "1px solid #e7edf5" : 0 }, borderBottom: { xs: index < items.length - 2 ? "1px solid #e7edf5" : 0, md: 0 }, bgcolor: item.warning ? "#fff8e6" : "background.paper", textAlign: "left", cursor: item.module ? "pointer" : "default", "&:hover": item.module ? { bgcolor: item.warning ? "#fff2cc" : "#f7faff" } : undefined }}>
+      <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: 700 }}>{item.label}</Typography>
+      <Box sx={{ display: "flex", alignItems: "center", gap: .75, minWidth: 0 }}><Typography variant="h6" noWrap sx={{ color: item.warning ? "warning.dark" : "text.primary" }}>{item.value}</Typography>{item.module && <ArrowOutwardRoundedIcon sx={{ fontSize: 16, color: "text.secondary", flexShrink: 0 }} />}</Box>
+      <Typography variant="caption" color={item.warning ? "warning.dark" : "text.secondary"} noWrap sx={{ display: "block" }}>{item.detail}</Typography>
+    </Box>)}
+  </Card>;
 }
 
 function StudentSplit({ students }) {
@@ -204,18 +247,6 @@ function AttendancePreview({ summary, onOpen }) {
   </Card>;
 }
 
-function ActionRequiredPanel({ items, onNavigate }) {
-  return <Card sx={{ p: 2.5, height: "100%" }}><PanelTitle title="Action required" action={items.length ? `${items.length} item${items.length === 1 ? "" : "s"}` : "All clear"} />
-    {items.length ? <Box sx={{ mt: 1.25 }}>{items.map((item, index) => {
-      const error = item.severity === "error";
-      return <Box component="button" type="button" key={`${item.module}-${item.text}`} onClick={() => onNavigate?.(item.module)} sx={{ width: "100%", border: 0, bgcolor: "transparent", display: "flex", alignItems: "center", gap: 1.25, px: .5, py: 1.1, borderBottom: index === items.length - 1 ? "none" : "1px solid #edf2f7", textAlign: "left", cursor: "pointer", borderRadius: 1.5, "&:hover": { bgcolor: "#f8fafc" } }}>
-        <Box sx={{ width: 34, height: 34, borderRadius: "10px", display: "grid", placeItems: "center", flexShrink: 0, bgcolor: error ? "#ffebee" : "#fff7df", color: error ? "#d32f2f" : "#9a6700" }}><ErrorOutlineRoundedIcon fontSize="small" /></Box>
-        <Typography variant="body2" sx={{ fontWeight: 750, flexGrow: 1, color: "text.primary" }}>{item.text}</Typography><ArrowOutwardRoundedIcon sx={{ fontSize: 18, color: "text.secondary" }} />
-      </Box>;
-    })}</Box> : <Box sx={{ minHeight: 160, display: "grid", placeItems: "center", textAlign: "center" }}><Box><TaskAltRoundedIcon sx={{ fontSize: 42, color: "success.main" }} /><Typography fontWeight={800}>Nothing needs attention</Typography><Typography variant="caption" color="text.secondary">All monitored areas are clear.</Typography></Box></Box>}
-  </Card>;
-}
-
 function CalendarCard() {
   const today = new Date();
   const month = today.toLocaleDateString("en-US", { month: "long", year: "numeric" });
@@ -224,7 +255,7 @@ function CalendarCard() {
 }
 
 function UpcomingEvents({ events }) {
-  return <Card sx={{ p: 2.5, flexGrow: 1 }}><PanelTitle title="Upcoming events" action="" />{events.length ? <Box sx={{ mt: 1.5, display: "flex", flexDirection: "column", gap: 1.25 }}>{events.map((event) => <Box key={event.id} sx={{ p: 1.5, bgcolor: "#eef4ff", borderRadius: "12px" }}><Typography variant="caption" sx={{ display: "inline-block", px: .8, py: .25, borderRadius: "5px", bgcolor: "secondary.main", fontWeight: 800 }}>{shortDate(event.startDate)}</Typography><Typography variant="body2" sx={{ fontWeight: 800, mt: .8 }}>{event.name}</Typography><Typography variant="caption" color="primary.main" sx={{ fontWeight: 700 }}>{event.eventCategory?.name || "Event"}</Typography></Box>)}</Box> : <Typography color="text.secondary" sx={{ textAlign: "center", py: 4 }}>No upcoming events.</Typography>}</Card>;
+  return <Card sx={{ p: 2.5, height: "100%" }}><PanelTitle title="Upcoming events" action="" />{events.length ? <Box sx={{ mt: 1.5, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.25 }}>{events.map((event) => <Box key={event.id} sx={{ p: 1.5, bgcolor: "#eef4ff", borderRadius: "12px" }}><Typography variant="caption" sx={{ display: "inline-block", px: .8, py: .25, borderRadius: "5px", bgcolor: "secondary.main", fontWeight: 800 }}>{shortDate(event.startDate)}</Typography><Typography variant="body2" sx={{ fontWeight: 800, mt: .8 }}>{event.name}</Typography><Typography variant="caption" color="primary.main" sx={{ fontWeight: 700 }}>{event.eventCategory?.name || "Event"}</Typography></Box>)}</Box> : <Typography color="text.secondary" sx={{ textAlign: "center", py: 4 }}>No upcoming events.</Typography>}</Card>;
 }
 
 function PanelTitle({ title, action }) { return <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}><Typography variant="subtitle1">{title}</Typography>{action && <Typography variant="caption" sx={{ px: 1, py: .5, borderRadius: "7px", bgcolor: "#f4f7fc", color: "text.secondary", fontWeight: 800 }}>{action}</Typography>}</Box>; }

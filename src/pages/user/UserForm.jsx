@@ -14,7 +14,6 @@ import FormLabel from '@mui/material/FormLabel';
 import Autocomplete from '@mui/material/Autocomplete';
 import FormGroup from '@mui/material/FormGroup';
 import Checkbox from '@mui/material/Checkbox';
-import Switch from '@mui/material/Switch';
 import Alert from '@mui/material/Alert';
 
 // Premium Modern UI Icons
@@ -401,27 +400,6 @@ function UserForm({ open, onClose, user, onSaveSuccess }) {
             )}
           </Box>
 
-          {/* Core Step 5: System Seat Active Lifecycle Control */}
-          {isEditMode && (
-            <>
-              <Divider />
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', bgcolor: '#f8fafc', p: 2, borderRadius: '12px' }}>
-                <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                    Account Status
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    Controls whether this user can log in.
-                  </Typography>
-                </Box>
-                <Switch
-                  checked={isActive}
-                  onChange={(e) => setIsActive(e.target.checked)}
-                  color="success"
-                />
-              </Box>
-            </>
-          )}
         </Box>
 
         {/* FIXED ACTION STICKY FORM FOOTER */}

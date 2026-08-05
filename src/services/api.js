@@ -190,6 +190,7 @@ export const EnrollmentService = {
 export const PromotionService = {
   getPendingCount: () => client("/promotions/pending/count"),
   promoteBatch: (data) => client("/promotions/batch", { body: data, method: "POST" }),
+  undo: (decisionId) => client(`/promotions/${decisionId}`, { method: "DELETE" }),
   getStudentHistory: (studentId) => client(`/promotions/student/${studentId}`),
   getClassroomHistory: (classroomId) => client(`/promotions/classroom/${classroomId}`),
 }

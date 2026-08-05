@@ -263,7 +263,7 @@ function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCred
           {user.isActive ? 'Lock Access' : 'Unlock Access'}
         </Button>
 
-        {/* Edit Security Form Dispatcher */}
+        {/* Role assignment editor */}
         <Button
           variant="contained"
           color="primary"
@@ -281,7 +281,7 @@ function UserView({ open, onClose, user, onEditClick, onDeleteClick, onResetCred
             '&:hover': { bgcolor: '#1a202c', boxShadow: 'none' }
           }}
         >
-          Modify Access
+          Edit Roles
         </Button>
       </Box>
     </Drawer>
